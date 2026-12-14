@@ -9,6 +9,8 @@ from economics.money import TOKEN_VALUE_QUANTUM, Number, round_down, to_decimal
 
 # Mecanismo de solidaridad FIFA: 5 % de la transferencia va a los clubes formadores.
 FIFA_SOLIDARITY_RATE = Decimal("0.05")
+# RSTP 2027, art. 21bis: 5 % para jugadores que ganan menos de 150.000 euros por año.
+FIFA_PLAYER_SHARE_RATE = Decimal("0.05")
 
 
 @dataclass
@@ -16,22 +18,26 @@ class Deductions:
     """Deducciones sobre el precio de venta, expresadas como tasa sobre P o monto fijo.
 
     solidarity_rate: mecanismo de solidaridad (por defecto 5 %, se puede poner 0).
+    player_share_rate: parte del jugador por el art. 21bis del RSTP 2027 (5 % si gana menos de
+        150.000 euros por año; por defecto 0).
     sell_on_rate: porcentajes de futuras ventas ya cedidos a clubes anteriores.
     commission_rate: comisiones de intermediarios sobre el precio.
     fixed_costs: otros costos fijos de la operación (gastos legales, impuestos, etc.).
     """
 
     solidarity_rate: Number = FIFA_SOLIDARITY_RATE
+    player_share_rate: Number = 0
     sell_on_rate: Number = 0
     commission_rate: Number = 0
     fixed_costs: Number = 0
 
     def __post_init__(self) -> None:
         self.solidarity_rate = to_decimal(self.solidarity_rate)
+        self.player_share_rate = to_decimal(self.player_share_rate)
         self.sell_on_rate = to_decimal(self.sell_on_rate)
         self.commission_rate = to_decimal(self.commission_rate)
         self.fixed_costs = to_decimal(self.fixed_costs)
-        rates = (self.solidarity_rate, self.sell_on_rate, self.commission_rate)
+        rates = (self.solidarity_rate, self.player_share_rate, self.sell_on_rate, self.commission_rate)
         if any(r < 0 for r in rates) or sum(rates) > 1:
             raise ValueError("Las tasas deben ser no negativas y sumar como máximo 1")
         if self.fixed_costs < 0:
@@ -44,6 +50,7 @@ class Deductions:
     def breakdown(self, sale_price: Decimal) -> dict[str, Decimal]:
         return {
             "solidaridad": sale_price * self.solidarity_rate,
+            "parte_del_jugador_21bis": sale_price * self.player_share_rate,
             "futuras_ventas_cedidas": sale_price * self.sell_on_rate,
             "comisiones": sale_price * self.commission_rate,
             "costos_fijos": self.fixed_costs,

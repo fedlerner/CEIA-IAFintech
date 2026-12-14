@@ -11,6 +11,12 @@
    entre el mínimo y el objetivo, se usa α efectivo = α × recaudado / objetivo
    (`effective_alpha`) y el resto de α queda para el club.
 
+## Deducciones
+
+Solidaridad FIFA (5 %), parte del jugador por el art. 21bis del RSTP 2027 (5 % si gana menos de
+150.000 euros por año), porcentajes de futuras ventas ya cedidos, comisiones y costos fijos.
+Ver `docs/01-marco-regulatorio.md`.
+
 ## Casos particulares (`scenarios.py`)
 
 | Caso | Tratamiento |

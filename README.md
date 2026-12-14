@@ -28,7 +28,7 @@ CEIA-IAFintech/
 
 | Fase | Estado |
 |---|---|
-| 1. Marco regulatorio y estado del arte | Pendiente |
+| 1. Marco regulatorio y estado del arte | Hecho: `docs/01-marco-regulatorio.md` |
 | 2. Modelo económico y simulación | Simulación y tests listos |
 | 3. Arquitectura y contratos inteligentes | Contratos y tests listos |
 | 4. Componentes de IA | Valuación implementada y evaluada |

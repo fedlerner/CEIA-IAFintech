@@ -83,3 +83,10 @@ def test_alpha_efectivo_si_no_se_llega_al_objetivo():
 def test_alpha_efectivo_invalido():
     with pytest.raises(ValueError):
         effective_alpha(1, 0, 100)
+
+
+def test_parte_del_jugador_art_21bis():
+    ded = Deductions(player_share_rate="0.05")
+    liq = liquidate(1_000_000, 1, 1_000_000, ded)
+    assert liq.deductions_breakdown["parte_del_jugador_21bis"] == Decimal(50_000)
+    assert liq.value_per_token == Decimal("0.90")  # 5 % solidaridad + 5 % jugador
