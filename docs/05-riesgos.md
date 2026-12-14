@@ -10,7 +10,10 @@
 |---|---|---|---|---|
 | Aportes en custodia | Reentrada al devolver o reclamar | Token ERC-20 con callbacks | `nonReentrant` + checks-effects-interactions + `SafeERC20` | `CampaignEscrowTest` |
 | Aportes en custodia | Doble reclamo o doble devolución | Llamadas repetidas | Saldo en cero antes de transferir | `test_noSePuedeReclamarDosVeces` |
-| Fondos del club | Un tercero mueve fondos aprobados | `transferFrom` con origen arbitrario | Solo el club deposita, desde su cuenta (H-01) | `test_soloElClubDepositaYNoAntesDelInforme` |
+| Aportes en custodia | Fondos trabados | Stablecoin con comisión o cuenta del club bloqueada | Solo stablecoins estándar (G-H1); el club retira con patrón pull a la cuenta que indique (G-M1) | `test_GH1_*`, `test_GM1_*` |
+| Producido de la venta | Pago doble o insolvencia | Venta informada con la campaña abierta | La venta exige campaña exitosa y la custodia no acepta aportes con el token congelado (G-H2) | `test_GH2_*` |
+| Producido de la venta | Inversores cobran más de lo que financiaron | Campaña cerrada entre el mínimo y el objetivo | α proporcional a lo recaudado (G-M4) | `test_GM4_alphaProporcionalALoRecaudado` |
+| Fondos del club | Un tercero mueve fondos aprobados | `transferFrom` con origen arbitrario | El depósito solo debita a quien llama (H-01) | `test_depositoSoloDebitaAQuienLlamaYNoAntesDelInforme` |
 | Producido de la venta | Inversor pierde su parte por no reclamar | N calculado solo con tokens emitidos | N incluye los no reclamados (H-02) | `test_inversorQueNoReclamoCobraIgual` |
 | Producido de la venta | Pago a cuenta sancionada | KYC revocado después de invertir | `redeem` exige KYC vigente (H-03) | `test_cuentaRevocadaNoCobraHastaRegularizarse` |
 | Token | Tenencia por cuentas no verificadas | Transferencia a cualquier dirección | `_update` exige KYC de origen y destino | `PlayerTokenTest` |
@@ -28,11 +31,11 @@ venta. No se lee ningún precio de mercado dentro de la cadena.
 ### Herramientas
 - **Análisis estático:** Slither 0.11.6, con 102 detectores, sobre `contracts/src`.
 - **Linter del compilador:** `forge lint`, incluido en `forge build`.
-- **Tests y fuzzing:** Foundry, 29 tests, con 1.000 corridas por test de fuzzing.
+- **Tests y fuzzing:** Foundry, 43 tests, con 1.000 corridas por test de fuzzing.
 - **Revisión manual asistida por IA:** Claude (Anthropic), con supervisión del autor.
 - **Revisión con un segundo modelo:** Gemini (Google), con el prompt de
-  [`auditoria/prompt-revision-llm.md`](auditoria/prompt-revision-llm.md). Los resultados se
-  registran en la sección 5.2.4.
+  [`auditoria/prompt-revision-llm.md`](auditoria/prompt-revision-llm.md). Resultados en la
+  sección 5.2.4.
 
 ### 5.2.1 Hallazgos de Slither (primera corrida: 6)
 
@@ -50,12 +53,12 @@ falla ante cualquier hallazgo nuevo de severidad baja o mayor.
 
 | Id | Severidad | Descripción | Corrección |
 |---|---|---|---|
-| H-01 | Alta | `reportSale` cobraba al club con `transferFrom(club, ...)`. Si el club aprobaba más de lo debido, el oráculo podía moverle fondos informando un precio mayor. | El oráculo solo informa. El club deposita con `depositProceeds()`, que exige `msg.sender == club`. |
+| H-01 | Alta | `reportSale` cobraba al club con `transferFrom(club, ...)`. Si el club aprobaba más de lo debido, el oráculo podía moverle fondos informando un precio mayor. | El oráculo solo informa. El depósito se hace con `depositProceeds()`, que debita a `msg.sender` (ver también G-M3). |
 | H-02 | Alta | Si un inversor no reclamaba sus tokens antes de la venta, quedaba fuera de N: perdía su parte y los demás cobraban de más. | `CampaignEscrow` lleva `unclaimedTokens`, N los incluye, y `redeem` cobra los no reclamados con `consumeClaim` (solo lo puede llamar el liquidador). |
 | H-03 | Media | Una cuenta con KYC revocado podía cobrar el producido de la venta. | `redeem` exige KYC vigente; los fondos quedan retenidos hasta regularizar. |
 | H-04 | Media | Una cuenta con KYC revocado antes de reclamar no puede recibir tokens y su aporte queda inmovilizado hasta la venta. | **Aceptado:** es el comportamiento buscado para prevención de lavado; cobra en la liquidación si se regulariza. |
 | H-05 | Media | El administrador puede otorgar `MINTER_ROLE` a cualquier cuenta y diluir a los tenedores. | **Operativo:** administrador en multifirma con timelock, y renuncia del rol de administración del token una vez configurado. |
-| H-06 | Baja | Si el club no deposita, los inversores no pueden retirar. | **Operativo:** riesgo de contraparte cubierto con contrato y garantía fuera de la cadena (ADR 0003). |
+| H-06 | Baja | Si el club no deposita, los inversores no pueden retirar. | **Operativo:** riesgo de contraparte cubierto con contrato y garantía fuera de la cadena (ADR 0003). Desde G-M3, el garante puede depositar directamente. |
 | H-07 | Informativa | El compilador 0.8.28 está dentro del rango del aviso SOL-2026-7 (optimizador vía IR). | Se pasó a **solc 0.8.39** (ADR 0004). No se usa `via_ir` ni ensamblador. |
 
 Cada corrección tiene su test en `contracts/test/SaleDistributor.t.sol`, en la sección
@@ -73,13 +76,34 @@ Cada corrección tiene su test en `contracts/test/SaleDistributor.t.sol`, en la 
 
 ### 5.2.4 Revisión con un segundo modelo de lenguaje
 
-> Pendiente: completar con la respuesta de Gemini al prompt de
-> [`auditoria/prompt-revision-llm.md`](auditoria/prompt-revision-llm.md). Por cada hallazgo
-> anotar si se confirmó con un test o con Slither, y si se descartó, por qué.
+Gemini revisó los cuatro contratos ya corregidos (después de H-01 a H-07) e informó 10
+hallazgos. Para cada uno se escribió primero una prueba de concepto contra el código de ese
+momento: **las 10 se reprodujeron**. Después se corrigió el código y cada prueba se convirtió
+en un test de regresión en `contracts/test/SecondReview.t.sol`.
 
-**Resultado de la auditoría:** sin hallazgos críticos abiertos. Los de severidad alta están
-corregidos y tienen test; los de severidad media y baja que siguen abiertos son operativos y
-tienen un control fuera de la cadena.
+| Id | Severidad (Gemini) | Hallazgo | Verificación | Corrección | Test |
+|---|---|---|---|---|---|
+| G-H1 | Alta | Con una stablecoin con comisión por transferencia, lo registrado supera lo recibido: `finalize` revierte y los fondos quedan trabados. | Reproducido con una stablecoin de prueba que cobra 1 %. | `contribute` y `depositProceeds` comparan el saldo antes y después y rechazan el token si no coincide. Solo se admiten stablecoins estándar. | `test_GH1_rechazaStablecoinConComision` |
+| G-H2 | Alta | Se podía informar la venta con la campaña abierta si el token ya tenía oferta, y después seguir aportando: los derechos superaban lo depositado. | Reproducido otorgando un segundo `MINTER_ROLE` (requiere un error de configuración, ver H-05). | `reportSale` exige campaña exitosa; la custodia rechaza aportes y cierre con el token congelado; el distribuidor verifica que la custodia sea del mismo token, stablecoin y club. | `test_GH2_*` (3 tests) |
+| G-M1 | Media | `finalize` le transfería al club en la misma llamada: si la stablecoin bloquea la cuenta del club, la campaña no cierra nunca. | Reproducido con una stablecoin con lista de bloqueo. | `finalize` solo cambia el estado; el club retira con `withdrawProceeds(destino)`, una sola vez y a la cuenta que indique. | `test_GM1_*` (2 tests) |
+| G-M2 | Media | Los tokens a reclamar se calculaban sobre el total y los de cada inversor por separado: quedaba un token fantasma por redondeo. Además, un aporte muy chico podía dar 0 tokens. | Reproducido: 1 unidad mínima de token sin dueño con 3 aportes de US$ 1 a US$ 3 por token; 0 tokens por 99 wei con una stablecoin de 18 decimales. | Cada inversor acumula sus tokens en `tokensOwed` y el total es la suma exacta; un aporte que no suma tokens revierte. | `test_GM2_*` (2 tests) |
+| G-M3 | Media | Solo el club podía depositar el producido: si rota su tesorería o pierde la clave, los inversores quedan trabados con el token congelado. | Reproducido con un garante que no podía depositar. | Cualquiera puede depositar, siempre desde su propia cuenta, así que la protección de H-01 se mantiene. | `test_GM3_garanteDeposita`, `test_depositoSoloDebitaAQuienLlamaYNoAntesDelInforme` |
+| G-M4 | Media | Si la campaña cerraba entre el mínimo y el objetivo, los inversores se quedaban con todo α habiendo financiado solo una parte. | Reproducido: con el 80 % del objetivo cobraban el 20 % completo. | Los tenedores reciben α × recaudado / objetivo; el resto queda para el club. La simulación de Python incorpora la misma regla (`effective_alpha`). | `test_GM4_alphaProporcionalALoRecaudado`, `test_alpha_efectivo_si_no_se_llega_al_objetivo` |
+| G-B1 | Baja | Los constructores aceptaban un administrador nulo. | Reproducido. | Los tres constructores rechazan `address(0)`. | `test_GB1_adminNulo` |
+| G-B2 | Baja | Deducciones mayores al precio (por ejemplo, parámetros invertidos) liquidaban en cero y congelaban el token sin vuelta atrás. | Reproducido. | `reportSale` revierte si D > P. Un jugador libre se informa como `reportSale(0, 0)`. Un flujo de dos pasos (propuesta y confirmación) queda como recomendación operativa. | `test_GB2_deduccionesMayoresAlPrecio`, `test_jugadorLibreLiquidaEnCero` |
+| G-B3 | Baja | `burnFrom` permitía quemar tokens antes de la liquidación a quien tuviera el rol de liquidador. | Reproducido. | Se renombró a `burnForSettlement` y exige el token congelado. | `test_GB3_noSeQuemaAntesDeLiquidar` |
+| G-I1 | Informativa | El valor por token informado no coincidía con lo que se pagaba en casos extremos de redondeo. | Reproducido: pago 1 y valor informado 2. | `valuePerTokenWad` se calcula sobre el monto que efectivamente se reparte. El polvo de redondeo (como mucho una unidad mínima por inversor) queda en el contrato: aceptado. | `test_GI1_valorPorTokenCoherente` |
+
+**Lectura crítica.** La segunda revisión fue útil: encontró dos errores de diseño económico
+(G-M4 y G-M2) que ni Slither ni la primera revisión habían detectado, porque no son patrones
+de código sino desajustes con la especificación. G-H2 es real pero requiere un error de
+configuración previo, así que en la práctica su severidad es media. Ningún hallazgo se aceptó
+sin reproducirlo antes con un test.
+
+**Resultado de la auditoría:** sin hallazgos críticos abiertos. Los de severidad alta y media
+de las dos revisiones están corregidos y tienen test (43 tests en Foundry). Los que siguen
+abiertos son operativos (H-05, H-06) o aceptados (H-04, polvo de redondeo) y tienen un
+control fuera de la cadena. Slither da 0 hallazgos.
 
 ## 5.3 Defensa en profundidad
 
@@ -97,7 +121,8 @@ tienen un control fuera de la cadena.
 2. **Roles:** `DEFAULT_ADMIN_ROLE`, `KYC_OPERATOR_ROLE` y `SALE_ORACLE_ROLE` en multifirmas distintas, sin cuentas personales; `MINTER_ROLE` solo en la custodia y `SETTLER_ROLE` solo en la distribución.
 3. **Oráculo del evento de venta:** firmantes independientes del club, respaldo documental de la transferencia y plazo de impugnación antes del depósito.
 4. **Límites de movimiento de fondos:** tope por aporte y por inversor, y ventanas horarias para el informe de venta y el depósito.
-5. **Stablecoin:** emisor regulado, sin comisiones por transferencia y con lista de bloqueo conocida.
+5. **Stablecoin:** emisor regulado y sin comisiones por transferencia (los contratos rechazan las que cobran, G-H1). Si tiene lista de bloqueo, el club retira a una cuenta habilitada (G-M1).
+8. **Informe de venta:** doble control del monto y del orden de los parámetros antes de firmar, porque el informe congela el token (G-B2).
 6. **Pruebas:** todos los tests y Slither en verde sobre el commit exacto que se despliega.
 7. **Respuesta a incidentes:** responsables, canal de aviso a inversores y procedimiento ante un informe de venta erróneo.
 

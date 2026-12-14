@@ -53,6 +53,19 @@ class Deductions:
         return sum(self.breakdown(to_decimal(sale_price)).values(), Decimal(0))
 
 
+def effective_alpha(alpha: Number, raised: Number, target: Number) -> Decimal:
+    """Porcentaje del pase que corresponde a los tenedores si la campaña no llegó al objetivo.
+
+    La campaña ofrece alpha a cambio de `target`. Si cierra con `raised` (entre el mínimo y el
+    objetivo), los inversores financiaron solo esa fracción y el resto de alpha queda para el
+    club. Es la misma regla que aplica `SaleDistributor` (hallazgo G-M4 de la fase 5).
+    """
+    a, r, t = to_decimal(alpha), to_decimal(raised), to_decimal(target)
+    if not (0 < r <= t):
+        raise ValueError("Lo recaudado debe ser positivo y no superar el objetivo")
+    return a * r / t
+
+
 @dataclass
 class Liquidation:
     sale_price: Decimal

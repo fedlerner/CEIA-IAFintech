@@ -12,7 +12,8 @@ import {CampaignEscrow} from "./CampaignEscrow.sol";
 /// @title Distribución del producido de la venta del jugador
 /// @notice 1. El oráculo del evento de venta (en producción, una multifirma con respaldo
 ///            documental) informa el precio y las deducciones, y el token se congela.
-///         2. El club deposita la parte de los tenedores, (P - D) * alpha.
+///         2. El club (o quien pague por él) deposita la parte de los tenedores,
+///            (P - D) * alpha * recaudado / objetivo.
 ///         3. Cada inversor verificado retira lo suyo quemando sus tokens (patrón pull).
 ///         Equivale a `economics.liquidation.liquidate`.
 contract SaleDistributor is AccessControl, ReentrancyGuard {
@@ -40,7 +41,10 @@ contract SaleDistributor is AccessControl, ReentrancyGuard {
     error NotReported();
     error NotDeposited();
     error AlreadyDeposited();
-    error OnlyClub();
+    error MismatchedEscrow();
+    error UnsupportedToken();
+    error CampaignNotSucceeded();
+    error DeductionsExceedPrice();
     error NothingToRedeem();
     error InvalidSale();
     error ZeroAddress();
@@ -53,9 +57,16 @@ contract SaleDistributor is AccessControl, ReentrancyGuard {
     constructor(IERC20 stablecoin_, PlayerToken token_, CampaignEscrow escrow_, address club_, address admin) {
         if (
             address(stablecoin_) == address(0) || address(token_) == address(0) || address(escrow_) == address(0)
-                || club_ == address(0)
+                || club_ == address(0) || admin == address(0)
         ) {
             revert ZeroAddress();
+        }
+        // G-H2: la custodia tiene que ser la de este mismo token, stablecoin y club.
+        if (
+            address(escrow_.token()) != address(token_) || address(escrow_.stablecoin()) != address(stablecoin_)
+                || escrow_.club() != club_
+        ) {
+            revert MismatchedEscrow();
         }
         stablecoin = stablecoin_;
         token = token_;
@@ -68,34 +79,41 @@ contract SaleDistributor is AccessControl, ReentrancyGuard {
     /// @notice Informa la venta, fija lo que corresponde a los tenedores y congela el token.
     function reportSale(uint256 salePrice_, uint256 deductions_) external nonReentrant onlyRole(SALE_ORACLE_ROLE) {
         if (saleReported) revert AlreadyReported();
+        if (escrow.status() != CampaignEscrow.Status.Succeeded) revert CampaignNotSucceeded(); // G-H2
+        if (deductions_ > salePrice_) revert DeductionsExceedPrice(); // G-B2
         uint256 supply = token.totalSupply() + escrow.unclaimedTokens();
         if (supply == 0) revert InvalidSale();
 
-        uint256 net = salePrice_ > deductions_ ? salePrice_ - deductions_ : 0;
-        uint256 alpha = token.alphaBps();
-        uint256 amount = net * alpha / 10_000;
+        // G-M4: si la campaña cerró por debajo del objetivo, los inversores tienen la parte
+        // de alpha que efectivamente financiaron; el resto queda para el club.
+        uint256 net = salePrice_ - deductions_;
+        uint256 amount = net * token.alphaBps() * escrow.raised() / (10_000 * escrow.target());
 
         saleReported = true;
         salePrice = salePrice_;
         deductions = deductions_;
         holdersAmount = amount;
         supplyAtSale = supply;
-        valuePerTokenWad = net * alpha * 1e18 / (10_000 * supply);
+        // G-I1: se parte de `amount` a propósito, para que el valor informado sea el que se paga.
+        // slither-disable-next-line divide-before-multiply
+        valuePerTokenWad = amount * 1e18 / supply;
         if (amount == 0) proceedsDeposited = true;
         emit SaleReported(salePrice_, deductions_, amount, valuePerTokenWad);
 
         token.settle();
     }
 
-    /// @notice El club deposita la parte de los tenedores. Solo lo puede llamar el club y
-    ///         solo desde su propia cuenta, así nadie más puede mover sus fondos.
+    /// @notice Deposita la parte de los tenedores desde la cuenta de quien llama: el club, su
+    ///         nueva tesorería, un garante o el club comprador (G-M3). Solo se debita a
+    ///         `msg.sender`, así que nadie puede mover fondos de otro (H-01).
     function depositProceeds() external nonReentrant {
-        if (msg.sender != club) revert OnlyClub();
         if (!saleReported) revert NotReported();
         if (proceedsDeposited) revert AlreadyDeposited();
         proceedsDeposited = true;
         emit ProceedsDeposited(holdersAmount);
+        uint256 before = stablecoin.balanceOf(address(this));
         stablecoin.safeTransferFrom(msg.sender, address(this), holdersAmount);
+        if (stablecoin.balanceOf(address(this)) - before != holdersAmount) revert UnsupportedToken(); // G-H1
     }
 
     /// @notice Quema los tokens del inversor (más los que nunca reclamó en la campaña) y le
@@ -112,7 +130,7 @@ contract SaleDistributor is AccessControl, ReentrancyGuard {
         if (total == 0) revert NothingToRedeem();
         payout = total * holdersAmount / supplyAtSale;
         emit Redeemed(msg.sender, total, payout);
-        if (balance > 0) token.burnFrom(msg.sender, balance);
+        if (balance > 0) token.burnForSettlement(msg.sender, balance);
         if (payout > 0) stablecoin.safeTransfer(msg.sender, payout);
     }
 }

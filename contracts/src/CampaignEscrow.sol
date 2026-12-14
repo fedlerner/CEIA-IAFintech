@@ -35,6 +35,11 @@ contract CampaignEscrow is ReentrancyGuard {
     /// @notice Tokens que corresponden a aportes todavía no reclamados.
     uint256 public unclaimedTokens;
     mapping(address => uint256) public contributions;
+    /// @notice Tokens que le corresponden a cada inversor según su aporte acumulado.
+    mapping(address => uint256) public tokensOwed;
+    /// @notice Suma exacta de `tokensOwed` (G-M2: evita tokens fantasma por redondeo).
+    uint256 public totalTokensOwed;
+    bool public proceedsWithdrawn;
 
     error InvalidParams();
     error NotOpen();
@@ -45,12 +50,18 @@ contract CampaignEscrow is ReentrancyGuard {
     error NotVerified(address account);
     error ZeroAddress();
     error Unauthorized();
+    error UnsupportedToken();
+    error ZeroTokens();
+    error TokenAlreadySettled();
+    error OnlyClub();
+    error AlreadyWithdrawn();
 
     event Contributed(address indexed investor, uint256 amount);
     event Finalized(Status status, uint256 raised);
     event TokensClaimed(address indexed investor, uint256 tokens);
     event Refunded(address indexed investor, uint256 amount);
     event ClaimConsumed(address indexed investor, uint256 tokens);
+    event ProceedsWithdrawn(address indexed recipient, uint256 amount);
 
     constructor(
         IERC20 stablecoin_,
@@ -82,6 +93,7 @@ contract CampaignEscrow is ReentrancyGuard {
     /// @notice Aporta stablecoins. Si el aporte supera lo que falta, solo se toma el resto.
     function contribute(uint256 amount) external nonReentrant returns (uint256 accepted) {
         if (status != Status.Open) revert NotOpen();
+        if (token.settled()) revert TokenAlreadySettled(); // G-H2
         // slither-disable-next-line timestamp
         if (block.timestamp >= deadline) revert DeadlinePassed();
         if (!kyc.isVerified(msg.sender)) revert NotVerified(msg.sender);
@@ -89,32 +101,55 @@ contract CampaignEscrow is ReentrancyGuard {
         accepted = amount < remaining ? amount : remaining;
         if (accepted == 0) revert InvalidParams();
 
-        contributions[msg.sender] += accepted;
+        uint256 newContribution = contributions[msg.sender] + accepted;
+        uint256 newTokens = newContribution * 1e18 / tokenPrice;
+        uint256 addedTokens = newTokens - tokensOwed[msg.sender];
+        if (addedTokens == 0) revert ZeroTokens(); // G-M2: un aporte siempre debe dar tokens
+
+        contributions[msg.sender] = newContribution;
+        tokensOwed[msg.sender] = newTokens;
+        totalTokensOwed += addedTokens;
         raised += accepted;
         emit Contributed(msg.sender, accepted);
+
+        // G-H1: solo stablecoins estándar; si llega menos de lo transferido, se rechaza.
+        uint256 before = stablecoin.balanceOf(address(this));
         stablecoin.safeTransferFrom(msg.sender, address(this), accepted);
+        if (stablecoin.balanceOf(address(this)) - before != accepted) revert UnsupportedToken();
     }
 
     /// @notice Cierra la campaña al vencer el plazo, o antes si se llegó al objetivo.
     function finalize() external nonReentrant {
         if (status != Status.Open) revert NotOpen();
+        if (token.settled()) revert TokenAlreadySettled(); // G-H2
         // slither-disable-next-line timestamp
         if (block.timestamp < deadline && raised < target) revert CannotFinalizeYet();
 
         bool success = raised >= minRaise;
         status = success ? Status.Succeeded : Status.Failed;
-        if (success) unclaimedTokens = raised * 1e18 / tokenPrice;
+        if (success) unclaimedTokens = totalTokensOwed;
         emit Finalized(status, raised);
-        if (success) stablecoin.safeTransfer(club, raised);
+    }
+
+    /// @notice Campaña exitosa: el club retira lo recaudado a la cuenta que indique (patrón
+    ///         pull, G-M1). Así una cuenta del club bloqueada por el emisor de la stablecoin
+    ///         no traba el cierre ni la emisión de tokens.
+    function withdrawProceeds(address recipient) external nonReentrant {
+        if (msg.sender != club) revert OnlyClub();
+        if (status != Status.Succeeded) revert WrongStatus();
+        if (proceedsWithdrawn) revert AlreadyWithdrawn();
+        if (recipient == address(0)) revert ZeroAddress();
+        proceedsWithdrawn = true;
+        emit ProceedsWithdrawn(recipient, raised);
+        stablecoin.safeTransfer(recipient, raised);
     }
 
     /// @notice Campaña exitosa: emite al inversor los tokens que le corresponden.
     function claimTokens() external nonReentrant {
         if (status != Status.Succeeded) revert WrongStatus();
-        uint256 amount = contributions[msg.sender];
-        if (amount == 0) revert NothingToClaim();
-        contributions[msg.sender] = 0;
-        uint256 tokens = amount * 1e18 / tokenPrice;
+        uint256 tokens = tokensOwed[msg.sender];
+        if (tokens == 0) revert NothingToClaim();
+        tokensOwed[msg.sender] = 0;
         unclaimedTokens -= tokens;
         emit TokensClaimed(msg.sender, tokens);
         token.mint(msg.sender, tokens);
@@ -128,10 +163,9 @@ contract CampaignEscrow is ReentrancyGuard {
         if (!token.hasRole(token.SETTLER_ROLE(), msg.sender)) revert Unauthorized();
         if (!token.settled()) revert WrongStatus();
         if (status != Status.Succeeded) return 0;
-        uint256 amount = contributions[investor];
-        if (amount == 0) return 0;
-        contributions[investor] = 0;
-        tokens = amount * 1e18 / tokenPrice;
+        tokens = tokensOwed[investor];
+        if (tokens == 0) return 0;
+        tokensOwed[investor] = 0;
         unclaimedTokens -= tokens;
         emit ClaimConsumed(investor, tokens);
     }

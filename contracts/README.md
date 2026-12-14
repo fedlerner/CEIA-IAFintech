@@ -7,7 +7,7 @@ Contratos mínimos en Solidity 0.8.39 con OpenZeppelin 5.4 y Foundry. Ver
 git submodule update --init --recursive   # forge-std y OpenZeppelin
 cd contracts
 forge build
-forge test        # 29 tests, incluye fuzzing
+forge test        # 43 tests, incluye fuzzing
 slither . --filter-paths "lib/|test/"
 forge fmt --check
 ```

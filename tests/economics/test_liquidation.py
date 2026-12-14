@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from economics import Deductions, liquidate
+from economics import Deductions, effective_alpha, liquidate
 
 
 def test_ejemplo_base_de_la_hoja_de_ruta():
@@ -69,3 +69,17 @@ def test_tasas_de_deduccion_invalidas():
 def test_saldos_mayores_a_lo_emitido():
     with pytest.raises(ValueError):
         liquidate(100, 1, 10, balances={"a": 11})
+
+
+def test_alpha_efectivo_si_no_se_llega_al_objetivo():
+    # Igual que test_GM4_alphaProporcionalALoRecaudado en Foundry: 20 % de alpha, 80 % recaudado.
+    a = effective_alpha("0.2", 800_000, 1_000_000)
+    assert a == Decimal("0.16")
+    liq = liquidate(5_000_000, a, 800_000, Deductions.none())
+    assert liq.to_token_holders == Decimal(800_000)
+    assert liq.value_per_token == Decimal(1)
+
+
+def test_alpha_efectivo_invalido():
+    with pytest.raises(ValueError):
+        effective_alpha(1, 0, 100)

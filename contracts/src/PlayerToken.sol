@@ -21,13 +21,14 @@ contract PlayerToken is ERC20, AccessControl {
     error TokenSettled();
     error InvalidAlpha();
     error ZeroAddress();
+    error NotSettled();
 
     event Settled();
 
     constructor(string memory name_, string memory symbol_, KYCRegistry kyc_, uint16 alphaBps_, address admin)
         ERC20(name_, symbol_)
     {
-        if (address(kyc_) == address(0)) revert ZeroAddress();
+        if (address(kyc_) == address(0) || admin == address(0)) revert ZeroAddress();
         if (alphaBps_ == 0 || alphaBps_ > 10_000) revert InvalidAlpha();
         kyc = kyc_;
         alphaBps = alphaBps_;
@@ -44,7 +45,9 @@ contract PlayerToken is ERC20, AccessControl {
         emit Settled();
     }
 
-    function burnFrom(address account, uint256 amount) external onlyRole(SETTLER_ROLE) {
+    /// @notice Quema tokens en la liquidación. Solo con el token ya congelado (G-B3).
+    function burnForSettlement(address account, uint256 amount) external onlyRole(SETTLER_ROLE) {
+        if (!settled) revert NotSettled();
         _burn(account, amount);
     }
 

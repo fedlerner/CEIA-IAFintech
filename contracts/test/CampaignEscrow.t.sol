@@ -27,6 +27,8 @@ contract CampaignEscrowTest is BaseTest {
     function test_campaniaExitosaEmiteTokens() public {
         _successfulCampaign(600_000 * USD, 300_000 * USD);
         assertEq(uint8(escrow.status()), uint8(CampaignEscrow.Status.Succeeded));
+        vm.prank(club);
+        escrow.withdrawProceeds(club);
         assertEq(usd.balanceOf(club), 900_000 * USD);
         assertEq(token.balanceOf(alice), 600_000 ether);
         assertEq(token.balanceOf(bob), 300_000 ether);

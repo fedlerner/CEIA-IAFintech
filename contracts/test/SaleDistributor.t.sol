@@ -31,7 +31,8 @@ contract SaleDistributorTest is BaseTest {
         uint256 d = 420_000 * USD;
         _reportSale(p, d);
 
-        uint256 holders = (p - d) * 4_000 / 10_000;
+        // Se recaudó el 90 % del objetivo: los tenedores tienen el 90 % de alpha (G-M4).
+        uint256 holders = (p - d) * 4_000 * 900_000 / (10_000 * 1_000_000);
         assertEq(distributor.holdersAmount(), holders);
         vm.prank(alice);
         uint256 payout = distributor.redeem();
@@ -45,9 +46,10 @@ contract SaleDistributorTest is BaseTest {
         assertEq(distributor.redeem(), 250_000 * USD);
     }
 
-    function test_deduccionesMayoresAlPrecioNoCobranAlClub() public {
+    /// Jugador libre: venta en cero, los tokens no valen nada y no hay nada que depositar.
+    function test_jugadorLibreLiquidaEnCero() public {
         _successfulCampaign(500_000 * USD, 500_000 * USD);
-        _reportSale(10 * USD, 50 * USD);
+        _reportSale(0, 0);
         assertEq(distributor.holdersAmount(), 0);
         vm.prank(alice);
         assertEq(distributor.redeem(), 0);
@@ -86,8 +88,8 @@ contract SaleDistributorTest is BaseTest {
 
     // ---- Hallazgos de la auditoría (fase 5) ----
 
-    /// H-01: el oráculo no puede mover fondos del club; solo el club deposita.
-    function test_soloElClubDepositaYNoAntesDelInforme() public {
+    /// H-01: nadie puede mover fondos del club; cada uno deposita desde su propia cuenta.
+    function test_depositoSoloDebitaAQuienLlamaYNoAntesDelInforme() public {
         _successfulCampaign(500_000 * USD, 500_000 * USD);
         vm.prank(club);
         vm.expectRevert(SaleDistributor.NotReported.selector);
@@ -95,9 +97,14 @@ contract SaleDistributorTest is BaseTest {
 
         vm.prank(oracle);
         distributor.reportSale(2_000_000 * USD, 0);
+        // El club aprobó fondos, pero si deposita el oráculo se le debita al oráculo, no al club.
+        usd.mint(club, 2_000_000 * USD);
+        vm.prank(club);
+        usd.approve(address(distributor), type(uint256).max);
         vm.prank(oracle);
-        vm.expectRevert(SaleDistributor.OnlyClub.selector);
+        vm.expectRevert(); // el oráculo no tiene saldo ni aprobación
         distributor.depositProceeds();
+        assertEq(usd.balanceOf(club), 2_000_000 * USD);
 
         vm.prank(alice);
         vm.expectRevert(SaleDistributor.NotDeposited.selector);

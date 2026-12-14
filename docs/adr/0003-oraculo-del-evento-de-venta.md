@@ -9,7 +9,8 @@ su vez es parte interesada.
 ## Decisión
 Un rol `SALE_ORACLE_ROLE` separado del club, pensado para una multifirma con respaldo
 documental (contrato de transferencia registrado en FIFA TMS). El oráculo solo informa, una
-vez; el depósito de (P − D) × α lo hace el club desde su cuenta con `depositProceeds()`.
+vez; el depósito de (P − D) × α lo hace el club (o un garante) desde su propia cuenta con
+`depositProceeds()`.
 (Versión inicial: el contrato cobraba al club con `transferFrom`; se cambió en la fase 5,
 hallazgo H-01.)
 

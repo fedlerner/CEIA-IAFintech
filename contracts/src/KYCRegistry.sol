@@ -14,7 +14,10 @@ contract KYCRegistry is AccessControl {
     event Verified(address indexed account);
     event Revoked(address indexed account);
 
+    error ZeroAddress();
+
     constructor(address admin) {
+        if (admin == address(0)) revert ZeroAddress(); // G-B1
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
         _grantRole(KYC_OPERATOR_ROLE, admin);
     }

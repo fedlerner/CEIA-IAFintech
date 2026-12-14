@@ -32,7 +32,7 @@ CEIA-IAFintech/
 | 2. Modelo económico y simulación | Simulación y tests listos |
 | 3. Arquitectura y contratos inteligentes | Contratos y tests listos |
 | 4. Componentes de IA | Valuación implementada y evaluada |
-| 5. Seguridad, riesgos y gobernanza | Auditoría hecha; falta la revisión con un segundo modelo |
+| 5. Seguridad, riesgos y gobernanza | Auditoría con Slither y dos revisiones (Claude y Gemini) |
 | 6. Integración y entrega | Pendiente |
 
 ## Cómo correrlo

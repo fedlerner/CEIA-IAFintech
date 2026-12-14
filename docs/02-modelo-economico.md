@@ -7,7 +7,9 @@
 1. **Campaña** (`campaign.py`): todo o nada. Si al cierre no se alcanza el monto mínimo se
    devuelven los aportes; si se alcanza, se emiten tokens a precio fijo.
 2. **Tenencia**: los tokens pueden negociarse en el mercado secundario (fase 3).
-3. **Venta y liquidación** (`liquidation.py`): V = (P − D) × α / N.
+3. **Venta y liquidación** (`liquidation.py`): V = (P − D) × α / N. Si la campaña cerró
+   entre el mínimo y el objetivo, se usa α efectivo = α × recaudado / objetivo
+   (`effective_alpha`) y el resto de α queda para el club.
 
 ## Casos particulares (`scenarios.py`)
 

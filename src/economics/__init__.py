@@ -6,7 +6,7 @@ cantidad de tokens emitidos.
 """
 
 from economics.campaign import Campaign, CampaignResult, CampaignStatus
-from economics.liquidation import Deductions, Liquidation, liquidate
+from economics.liquidation import Deductions, Liquidation, effective_alpha, liquidate
 from economics.protections import InvestorProtections, Offer
 
 __all__ = [
@@ -17,5 +17,6 @@ __all__ = [
     "InvestorProtections",
     "Liquidation",
     "Offer",
+    "effective_alpha",
     "liquidate",
 ]
