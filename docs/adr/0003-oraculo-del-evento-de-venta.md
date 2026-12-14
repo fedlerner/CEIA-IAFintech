@@ -8,11 +8,14 @@ su vez es parte interesada.
 
 ## Decisión
 Un rol `SALE_ORACLE_ROLE` separado del club, pensado para una multifirma con respaldo
-documental (contrato de transferencia registrado en FIFA TMS). El contrato solo puede cobrar
-al club (P − D) × α sobre lo que informa el oráculo, y solo una vez.
+documental (contrato de transferencia registrado en FIFA TMS). El oráculo solo informa, una
+vez; el depósito de (P − D) × α lo hace el club desde su cuenta con `depositProceeds()`.
+(Versión inicial: el contrato cobraba al club con `transferFrom`; se cambió en la fase 5,
+hallazgo H-01.)
 
 ## Consecuencias
 - Sigue siendo un punto de confianza centralizado: si el oráculo informa un precio menor,
   los inversores cobran menos. Se analiza en la fase 5 junto con las protecciones de la
   fase 2 (precio mínimo y ofertas informadas).
-- El club tiene que aprobar el monto antes del informe; si no, el informe revierte.
+- Si el club no deposita, los inversores no pueden retirar: es un riesgo de contraparte que
+  se cubre fuera de la cadena (contrato con el club, garantía) y se documenta en la fase 5.

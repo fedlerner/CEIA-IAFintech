@@ -30,3 +30,15 @@ jobs:
       - run: forge fmt --check
       - run: forge build
       - run: forge test -vv
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: crytic/slither-action@v0.4.1
+        with:
+          target: contracts
+          slither-args: --filter-paths "lib/|test/"
+          fail-on: low

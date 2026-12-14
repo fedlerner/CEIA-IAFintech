@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.28;
+pragma solidity ^0.8.39;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -32,6 +32,8 @@ contract CampaignEscrow is ReentrancyGuard {
 
     Status public status;
     uint256 public raised;
+    /// @notice Tokens que corresponden a aportes todavía no reclamados.
+    uint256 public unclaimedTokens;
     mapping(address => uint256) public contributions;
 
     error InvalidParams();
@@ -42,11 +44,13 @@ contract CampaignEscrow is ReentrancyGuard {
     error WrongStatus();
     error NotVerified(address account);
     error ZeroAddress();
+    error Unauthorized();
 
     event Contributed(address indexed investor, uint256 amount);
     event Finalized(Status status, uint256 raised);
     event TokensClaimed(address indexed investor, uint256 tokens);
     event Refunded(address indexed investor, uint256 amount);
+    event ClaimConsumed(address indexed investor, uint256 tokens);
 
     constructor(
         IERC20 stablecoin_,
@@ -60,6 +64,8 @@ contract CampaignEscrow is ReentrancyGuard {
         if (address(stablecoin_) == address(0) || address(token_) == address(0) || club_ == address(0)) {
             revert ZeroAddress();
         }
+        // El plazo se mide en días: el margen de manipulación de block.timestamp es irrelevante.
+        // slither-disable-next-line timestamp
         if (minRaise_ == 0 || minRaise_ > target_ || tokenPrice_ == 0 || deadline_ <= block.timestamp) {
             revert InvalidParams();
         }
@@ -76,6 +82,7 @@ contract CampaignEscrow is ReentrancyGuard {
     /// @notice Aporta stablecoins. Si el aporte supera lo que falta, solo se toma el resto.
     function contribute(uint256 amount) external nonReentrant returns (uint256 accepted) {
         if (status != Status.Open) revert NotOpen();
+        // slither-disable-next-line timestamp
         if (block.timestamp >= deadline) revert DeadlinePassed();
         if (!kyc.isVerified(msg.sender)) revert NotVerified(msg.sender);
         uint256 remaining = target - raised;
@@ -91,10 +98,12 @@ contract CampaignEscrow is ReentrancyGuard {
     /// @notice Cierra la campaña al vencer el plazo, o antes si se llegó al objetivo.
     function finalize() external nonReentrant {
         if (status != Status.Open) revert NotOpen();
+        // slither-disable-next-line timestamp
         if (block.timestamp < deadline && raised < target) revert CannotFinalizeYet();
 
         bool success = raised >= minRaise;
         status = success ? Status.Succeeded : Status.Failed;
+        if (success) unclaimedTokens = raised * 1e18 / tokenPrice;
         emit Finalized(status, raised);
         if (success) stablecoin.safeTransfer(club, raised);
     }
@@ -106,8 +115,25 @@ contract CampaignEscrow is ReentrancyGuard {
         if (amount == 0) revert NothingToClaim();
         contributions[msg.sender] = 0;
         uint256 tokens = amount * 1e18 / tokenPrice;
+        unclaimedTokens -= tokens;
         emit TokensClaimed(msg.sender, tokens);
         token.mint(msg.sender, tokens);
+    }
+
+    /// @notice Después de la venta, el contrato de distribución cobra en nombre del inversor
+    ///         los tokens que nunca reclamó, para que no pierda su parte (hallazgo de la fase 5).
+    /// @dev Solo lo puede llamar quien tenga el rol de liquidación del token, con el token
+    ///      ya congelado. Devuelve 0 si no hay nada pendiente.
+    function consumeClaim(address investor) external nonReentrant returns (uint256 tokens) {
+        if (!token.hasRole(token.SETTLER_ROLE(), msg.sender)) revert Unauthorized();
+        if (!token.settled()) revert WrongStatus();
+        if (status != Status.Succeeded) return 0;
+        uint256 amount = contributions[investor];
+        if (amount == 0) return 0;
+        contributions[investor] = 0;
+        tokens = amount * 1e18 / tokenPrice;
+        unclaimedTokens -= tokens;
+        emit ClaimConsumed(investor, tokens);
     }
 
     /// @notice Campaña fallida: devuelve el aporte completo.

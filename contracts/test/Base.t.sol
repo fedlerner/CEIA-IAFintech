@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.28;
+pragma solidity ^0.8.39;
 
 import {Test} from "forge-std/Test.sol";
 import {KYCRegistry} from "../src/KYCRegistry.sol";
@@ -39,7 +39,7 @@ abstract contract BaseTest is Test {
         kyc = new KYCRegistry(admin);
         token = new PlayerToken("Jugador X", "JUGX", kyc, alphaBps, admin);
         escrow = new CampaignEscrow(usd, token, club, TARGET, MIN_RAISE, TOKEN_PRICE, deadline);
-        distributor = new SaleDistributor(usd, token, club, admin);
+        distributor = new SaleDistributor(usd, token, escrow, club, admin);
 
         vm.startPrank(admin);
         token.grantRole(token.MINTER_ROLE(), address(escrow));
@@ -77,11 +77,15 @@ abstract contract BaseTest is Test {
     }
 
     function _reportSale(uint256 price, uint256 deductions) internal {
-        uint256 owed = (price > deductions ? price - deductions : 0) * token.alphaBps() / 10_000;
-        usd.mint(club, owed);
-        vm.prank(club);
-        usd.approve(address(distributor), owed);
         vm.prank(oracle);
         distributor.reportSale(price, deductions);
+        if (!distributor.proceedsDeposited()) {
+            uint256 owed = distributor.holdersAmount();
+            usd.mint(club, owed);
+            vm.startPrank(club);
+            usd.approve(address(distributor), owed);
+            distributor.depositProceeds();
+            vm.stopPrank();
+        }
     }
 }

@@ -29,10 +29,10 @@ CEIA-IAFintech/
 | Fase | Estado |
 |---|---|
 | 1. Marco regulatorio y estado del arte | Pendiente |
-| 2. Modelo económico y simulación | En curso (simulación y tests listos) |
-| 3. Arquitectura y contratos inteligentes | En curso (contratos y tests listos) |
-| 4. Componentes de IA | En curso (valuación implementada y evaluada) |
-| 5. Seguridad, riesgos y gobernanza | Pendiente |
+| 2. Modelo económico y simulación | Simulación y tests listos |
+| 3. Arquitectura y contratos inteligentes | Contratos y tests listos |
+| 4. Componentes de IA | Valuación implementada y evaluada |
+| 5. Seguridad, riesgos y gobernanza | Auditoría hecha; falta la revisión con un segundo modelo |
 | 6. Integración y entrega | Pendiente |
 
 ## Cómo correrlo

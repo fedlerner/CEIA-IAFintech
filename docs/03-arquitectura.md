@@ -14,7 +14,7 @@ flowchart LR
     ESC -- emite --> TOK[PlayerToken]
     TOK <-- negocia --> MS[Mercado secundario<br/>solo diseño]
     ORA[Oráculo del evento de venta<br/>multifirma] -- informa P y D --> DIS[SaleDistributor]
-    CLUB -- deposita P − D × α --> DIS
+    CLUB -- deposita (P − D) × α --> DIS
     DIS -- congela y quema --> TOK
     DIS -- retiro proporcional --> INV
 ```
@@ -34,8 +34,11 @@ flowchart LR
    tokens con `claimTokens()`; si no, cada uno recupera su aporte con `refund()`.
 4. Mientras el jugador está en el club, los tokens se transfieren entre cuentas verificadas.
 5. Al vender al jugador, el oráculo llama a `reportSale(P, D)`. El contrato calcula
-   (P − D) × α, lo cobra al club, congela el token y fija el valor por token.
-6. Cada inversor llama a `redeem()`, que quema sus tokens y le paga su parte.
+   (P − D) × α, congela el token y fija el valor por token. N incluye los tokens que algún
+   inversor todavía no reclamó.
+6. El club deposita ese monto con `depositProceeds()`, desde su propia cuenta.
+7. Cada inversor verificado llama a `redeem()`, que quema sus tokens (y cobra los que no
+   había reclamado) y le paga su parte.
 
 ## Tests (hito de la fase)
 
