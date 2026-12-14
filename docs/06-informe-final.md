@@ -111,7 +111,7 @@ natural.
 
 | Parte | Herramienta | Uso | Control humano |
 |---|---|---|---|
-| Relevamiento regulatorio y bibliográfico | Claude (Anthropic), búsqueda web y arXiv | Búsqueda y síntesis de normas, casos y publicaciones | Cada afirmación lleva su fuente; lo que no se pudo verificar se marca como tal |
+| Relevamiento regulatorio y bibliográfico | Claude (Anthropic), NotebookLM (Google), búsqueda web y arXiv | Búsqueda y síntesis de normas, casos y publicaciones | Cada afirmación lleva su fuente; lo que no se pudo verificar se marca como tal |
 | Simulación económica (Python) | Claude | Generación del código y de los tests | Revisión del autor; tests y `ruff` en CI |
 | Contratos (Solidity) | Claude | Generación de los contratos y de los tests de Foundry | Revisión del autor; tests, fuzzing y Slither en CI |
 | Auditoría | Claude y Gemini (Google) | Revisión manual asistida y tres rondas de revisión con un segundo modelo | Cada hallazgo se reprodujo con un test antes de corregirlo; los que no aplicaban se justificaron |

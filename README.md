@@ -101,7 +101,7 @@ redondean hacia abajo para que el reparto nunca supere lo distribuible.
 
 | Parte | Herramienta | Uso |
 |---|---|---|
-| Relevamiento regulatorio y bibliográfico | Claude (Anthropic), búsqueda web y arXiv | Búsqueda y síntesis de fuentes, todas citadas |
+| Relevamiento regulatorio y bibliográfico | Claude (Anthropic), NotebookLM (Google), búsqueda web y arXiv | Búsqueda y síntesis de fuentes, todas citadas |
 | Simulación, contratos y valuación | Claude | Generación de código y tests, con revisión del autor |
 | Auditoría de los contratos | Claude y Gemini (Google) | Revisión asistida y tres rondas con un segundo modelo; cada hallazgo se reprodujo con un test |
 | Valuación de jugadores | XGBoost y SHAP | Modelo de aprendizaje automático y explicabilidad |
