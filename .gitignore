@@ -12,3 +12,6 @@ contracts/cache/
 contracts/broadcast/
 # Datos crudos pesados
 data/raw/
+# Modelos entrenados (se regeneran con entrenar-valuacion)
+reports/valuacion/*.json
+!reports/valuacion/resumen.json

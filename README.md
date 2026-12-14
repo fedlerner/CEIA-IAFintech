@@ -18,7 +18,9 @@ CEIA-IAFintech/
 ├── src/economics/        # fase 2: campaña, liquidación, casos particulares y protecciones
 ├── tests/                # tests de la simulación
 ├── contracts/            # fase 3: KYC, token, custodia y distribución en Solidity (Foundry)
-├── notebooks/            # fase 4: valuación de jugadores
+├── src/valuation/        # fase 4: valuación de jugadores con XGBoost
+├── notebooks/            # fase 4: notebook de valuación
+├── reports/valuacion/    # métricas y gráficos del modelo
 └── data/                 # datasets públicos o sintéticos
 ```
 
@@ -29,7 +31,7 @@ CEIA-IAFintech/
 | 1. Marco regulatorio y estado del arte | Pendiente |
 | 2. Modelo económico y simulación | En curso (simulación y tests listos) |
 | 3. Arquitectura y contratos inteligentes | En curso (contratos y tests listos) |
-| 4. Componentes de IA | Pendiente |
+| 4. Componentes de IA | En curso (valuación implementada y evaluada) |
 | 5. Seguridad, riesgos y gobernanza | Pendiente |
 | 6. Integración y entrega | Pendiente |
 
@@ -42,6 +44,18 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest                  # tests de la simulación
 simular-liquidacion     # ejemplo base y casos particulares
+```
+
+Valuación de jugadores (fase 4):
+
+```bash
+pip install -e ".[dev,ml]"
+mkdir -p data/raw && cd data/raw
+for f in players player_valuations appearances competitions; do
+  curl -fLO https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/$f.csv.gz
+done
+cd ../..
+entrenar-valuacion      # métricas y gráficos en reports/valuacion/
 ```
 
 Contratos (requiere [Foundry](https://getfoundry.sh)):

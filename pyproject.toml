@@ -12,10 +12,11 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
-ml = ["pandas>=2", "scikit-learn>=1.4", "xgboost>=2", "shap>=0.45", "jupyter"]
+ml = ["pandas>=2", "numpy>=1.26", "xgboost>=2", "shap>=0.45", "matplotlib>=3.8", "jupyter"]
 
 [project.scripts]
 simular-liquidacion = "economics.simulate:main"
+entrenar-valuacion = "valuation.train:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
