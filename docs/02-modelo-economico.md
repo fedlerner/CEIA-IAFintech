@@ -1,12 +1,12 @@
 # 2. Modelo económico y simulación
 
-> Borrador. La implementación está en `src/economics/` y los tests en `tests/economics/`.
+> La implementación está en `src/economics/` y los tests en `tests/economics/`.
 
 ## Ciclo de vida del token
 
 1. **Campaña** (`campaign.py`): todo o nada. Si al cierre no se alcanza el monto mínimo se
    devuelven los aportes; si se alcanza, se emiten tokens a precio fijo.
-2. **Tenencia**: los tokens pueden negociarse en el mercado secundario (fase 3).
+2. **Tenencia**: los tokens pueden negociarse en el mercado secundario (diseño en `docs/03-arquitectura.md`).
 3. **Venta y liquidación** (`liquidation.py`): V = (P − D) × α / N. Si la campaña cerró
    entre el mínimo y el objetivo, se usa α efectivo = α × recaudado / objetivo
    (`effective_alpha`) y el resto de α queda para el club.
