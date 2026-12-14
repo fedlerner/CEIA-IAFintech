@@ -1,0 +1,28 @@
+# 2. Modelo económico y simulación
+
+> Borrador. La implementación está en `src/economics/` y los tests en `tests/economics/`.
+
+## Ciclo de vida del token
+
+1. **Campaña** (`campaign.py`): todo o nada. Si al cierre no se alcanza el monto mínimo se
+   devuelven los aportes; si se alcanza, se emiten tokens a precio fijo.
+2. **Tenencia**: los tokens pueden negociarse en el mercado secundario (fase 3).
+3. **Venta y liquidación** (`liquidation.py`): V = (P − D) × α / N.
+
+## Casos particulares (`scenarios.py`)
+
+| Caso | Tratamiento |
+|---|---|
+| Jugador libre al terminar el contrato | P = 0, los tokens valen 0 |
+| Préstamo con cargo | Se reparte el cargo y el token sigue vigente |
+| Lesión grave | P = valor de mercado × (1 − deterioro) |
+| Intercambio | P = efectivo + valuación del jugador recibido (modelo de la fase 4) |
+| Venta parcial | Se reparte lo vendido y queda α × (1 − fracción) para la próxima venta |
+
+## Protecciones al inversor (`protections.py`)
+
+- Precio mínimo de venta: por debajo, la venta requiere aprobación de más del 50 % de los tokens.
+- Obligación de informar ofertas: aceptar menos que la mejor oferta informada también
+  requiere aprobación.
+- Opción de recompra: el club puede recomprar los tokens al precio de emisión capitalizado
+  a una tasa anual pactada.

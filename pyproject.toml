@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ceia-iafintech"
+version = "0.1.0"
+description = "Crowdfunding tokenizado para la compra de pases de jugadores: prueba de concepto (CEIA - FIUBA, IA aplicado a FinTech)"
+authors = [{ name = "Federico Ezequiel Lerner" }]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+ml = ["pandas>=2", "scikit-learn>=1.4", "xgboost>=2", "shap>=0.45", "jupyter"]
+
+[project.scripts]
+simular-liquidacion = "economics.simulate:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
