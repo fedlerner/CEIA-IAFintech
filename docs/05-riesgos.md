@@ -123,6 +123,14 @@ con tests antes de corregirlos (`contracts/test/ReAudit.t.sol`).
 | Polvo de redondeo (G-I1) | Como mucho una unidad mínima de stablecoin por inversor queda en el contrato. Aceptado. |
 | `AccessControl` en vez de `AccessControlDefaultAdminRules` (G-B1) | Recomendación para el despliegue: el administrador en multifirma evita la renuncia accidental; migrar a `AccessControlDefaultAdminRules` queda como mejora. |
 
+#### Tercera pasada (cierre)
+
+Gemini revisó las correcciones de N-1 a N-3 y las confirmó como resueltas, sin nuevas
+vulnerabilidades ni regresiones. Solo mantuvo como supuestos residuales los casos abiertos
+ya aceptados en la tabla anterior (stablecoins sin rebase, informe de venta en un solo paso,
+envíos directos y polvo de redondeo). Con esto se cierra el ciclo de revisión con el segundo
+modelo: 13 hallazgos en total, todos reproducidos con tests antes de corregirlos.
+
 **Resultado de la auditoría:** sin hallazgos críticos abiertos. Los de severidad alta y media
 de las dos revisiones y de la re-auditoría están corregidos y tienen test (48 tests en
 Foundry). Los que siguen
