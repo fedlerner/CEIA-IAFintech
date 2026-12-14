@@ -31,7 +31,7 @@ venta. No se lee ningún precio de mercado dentro de la cadena.
 ### Herramientas
 - **Análisis estático:** Slither 0.11.6, con 102 detectores, sobre `contracts/src`.
 - **Linter del compilador:** `forge lint`, incluido en `forge build`.
-- **Tests y fuzzing:** Foundry, 43 tests, con 1.000 corridas por test de fuzzing.
+- **Tests y fuzzing:** Foundry, 48 tests, con 1.000 corridas por test de fuzzing.
 - **Revisión manual asistida por IA:** Claude (Anthropic), con supervisión del autor.
 - **Revisión con un segundo modelo:** Gemini (Google), con el prompt de
   [`auditoria/prompt-revision-llm.md`](auditoria/prompt-revision-llm.md). Resultados en la
@@ -100,8 +100,32 @@ de código sino desajustes con la especificación. G-H2 es real pero requiere un
 configuración previo, así que en la práctica su severidad es media. Ningún hallazgo se aceptó
 sin reproducirlo antes con un test.
 
+#### Re-auditoría de las correcciones
+
+Se le pidió a Gemini una segunda pasada: confirmar cada corrección y revisar solo el código
+nuevo. Confirmó como resueltos G-M1, G-M4, G-B3 y los aspectos principales del resto, y
+encontró **3 problemas nuevos introducidos por las correcciones**. Los tres se reprodujeron
+con tests antes de corregirlos (`contracts/test/ReAudit.t.sol`).
+
+| Id | Severidad | Hallazgo | Corrección | Test |
+|---|---|---|---|---|
+| N-1 | Media | La guarda de G-H2 en `finalize()` revertía si el token ya estaba liquidado: la campaña no podía pasar a fallida y los aportes quedaban trabados. | Con el token liquidado, `finalize()` cierra la campaña como fallida en el acto (nunca como exitosa) y los inversores recuperan sus aportes. | `test_N1_tokenLiquidadoCierraComoFallidaYDevuelve` |
+| N-2 | Media | Con una stablecoin de 18 decimales y precio alto, un inversor podía dejar un remanente menor al costo de una unidad mínima de token: nadie más podía aportar (`ZeroTokens`) y la campaña fracasaba. | Ningún aporte puede dejar un remanente entre 0 y el costo de una unidad mínima de token; el objetivo tiene que cubrir al menos una unidad. | `test_N2_*` (2 tests) y `testFuzz_N2_remanenteSiempreCompletable` |
+| N-3 | Baja | `withdrawProceeds(address(this))` marcaba el retiro como hecho y dejaba los fondos en la propia custodia. | Se rechaza la propia custodia como destino. | `test_N3_noSeRetiraALaPropiaCustodia` |
+
+**Casos abiertos que señaló y se aceptan con un control fuera de la cadena:**
+
+| Caso | Decisión |
+|---|---|
+| Stablecoins con rebase (G-H1) | La comprobación de saldo no detecta un rebase posterior. Se restringe la plataforma a stablecoins sin rebase (USDC o equivalente), punto 5 del checklist del comité. |
+| Envíos directos al contrato sin usar las funciones (G-M3) | No se agrega una función de rescate, porque le daría a un administrador poder sobre los fondos de los inversores. Se documenta en las instrucciones al club y al garante. |
+| Informe de venta en un solo paso (G-B2) | Errores de escala con D ≤ P no se detectan en la cadena. Control operativo: simulación del informe y doble firma antes de enviarlo (punto 8 del checklist). Un flujo de propuesta y confirmación con ventana de revisión queda como trabajo futuro. |
+| Polvo de redondeo (G-I1) | Como mucho una unidad mínima de stablecoin por inversor queda en el contrato. Aceptado. |
+| `AccessControl` en vez de `AccessControlDefaultAdminRules` (G-B1) | Recomendación para el despliegue: el administrador en multifirma evita la renuncia accidental; migrar a `AccessControlDefaultAdminRules` queda como mejora. |
+
 **Resultado de la auditoría:** sin hallazgos críticos abiertos. Los de severidad alta y media
-de las dos revisiones están corregidos y tienen test (43 tests en Foundry). Los que siguen
+de las dos revisiones y de la re-auditoría están corregidos y tienen test (48 tests en
+Foundry). Los que siguen
 abiertos son operativos (H-05, H-06) o aceptados (H-04, polvo de redondeo) y tienen un
 control fuera de la cadena. Slither da 0 hallazgos.
 
@@ -121,7 +145,7 @@ control fuera de la cadena. Slither da 0 hallazgos.
 2. **Roles:** `DEFAULT_ADMIN_ROLE`, `KYC_OPERATOR_ROLE` y `SALE_ORACLE_ROLE` en multifirmas distintas, sin cuentas personales; `MINTER_ROLE` solo en la custodia y `SETTLER_ROLE` solo en la distribución.
 3. **Oráculo del evento de venta:** firmantes independientes del club, respaldo documental de la transferencia y plazo de impugnación antes del depósito.
 4. **Límites de movimiento de fondos:** tope por aporte y por inversor, y ventanas horarias para el informe de venta y el depósito.
-5. **Stablecoin:** emisor regulado y sin comisiones por transferencia (los contratos rechazan las que cobran, G-H1). Si tiene lista de bloqueo, el club retira a una cuenta habilitada (G-M1).
+5. **Stablecoin:** emisor regulado, sin comisiones por transferencia (los contratos rechazan las que cobran, G-H1) y sin rebase. Si tiene lista de bloqueo, el club retira a una cuenta habilitada (G-M1).
 8. **Informe de venta:** doble control del monto y del orden de los parámetros antes de firmar, porque el informe congela el token (G-B2).
 6. **Pruebas:** todos los tests y Slither en verde sobre el commit exacto que se despliega.
 7. **Respuesta a incidentes:** responsables, canal de aviso a inversores y procedimiento ante un informe de venta erróneo.

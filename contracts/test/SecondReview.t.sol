@@ -47,7 +47,7 @@ contract SecondReviewTest is BaseTest {
         distributor.reportSale(2_000_000 * USD, 0);
     }
 
-    function test_GH2_noSeAportaNiCierraConTokenCongelado() public {
+    function test_GH2_noSeAportaYNoPuedeSerExitosaConTokenCongelado() public {
         vm.startPrank(admin);
         token.grantRole(token.SETTLER_ROLE(), admin);
         token.settle();
@@ -55,8 +55,9 @@ contract SecondReviewTest is BaseTest {
         vm.prank(alice);
         vm.expectRevert(CampaignEscrow.TokenAlreadySettled.selector);
         escrow.contribute(USD);
-        vm.expectRevert(CampaignEscrow.TokenAlreadySettled.selector);
+        // Desde N-1 el cierre no revierte: la campaña queda fallida y nunca exitosa.
         escrow.finalize();
+        assertEq(uint8(escrow.status()), uint8(CampaignEscrow.Status.Failed));
     }
 
     function test_GH2_distribuidorConCustodiaDeOtraCampania() public {

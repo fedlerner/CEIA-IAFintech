@@ -55,6 +55,8 @@ contract CampaignEscrow is ReentrancyGuard {
     error TokenAlreadySettled();
     error OnlyClub();
     error AlreadyWithdrawn();
+    error DustRemainder();
+    error InvalidRecipient();
 
     event Contributed(address indexed investor, uint256 amount);
     event Finalized(Status status, uint256 raised);
@@ -80,6 +82,8 @@ contract CampaignEscrow is ReentrancyGuard {
         if (minRaise_ == 0 || minRaise_ > target_ || tokenPrice_ == 0 || deadline_ <= block.timestamp) {
             revert InvalidParams();
         }
+        // N-2: el objetivo tiene que alcanzar para al menos una unidad mínima de token.
+        if (target_ < _minStep(tokenPrice_)) revert InvalidParams();
         stablecoin = stablecoin_;
         token = token_;
         kyc = token_.kyc();
@@ -100,6 +104,9 @@ contract CampaignEscrow is ReentrancyGuard {
         uint256 remaining = target - raised;
         accepted = amount < remaining ? amount : remaining;
         if (accepted == 0) revert InvalidParams();
+        // N-2: no se puede dejar un remanente tan chico que nadie pueda completarlo.
+        uint256 left = remaining - accepted;
+        if (left != 0 && left < _minStep(tokenPrice)) revert DustRemainder();
 
         uint256 newContribution = contributions[msg.sender] + accepted;
         uint256 newTokens = newContribution * 1e18 / tokenPrice;
@@ -121,11 +128,13 @@ contract CampaignEscrow is ReentrancyGuard {
     /// @notice Cierra la campaña al vencer el plazo, o antes si se llegó al objetivo.
     function finalize() external nonReentrant {
         if (status != Status.Open) revert NotOpen();
-        if (token.settled()) revert TokenAlreadySettled(); // G-H2
+        // N-1: si el token ya se liquidó, la campaña no puede tener éxito (G-H2), pero se cierra
+        // como fallida en el acto para que los inversores recuperen sus aportes.
+        bool tokenSettled = token.settled();
         // slither-disable-next-line timestamp
-        if (block.timestamp < deadline && raised < target) revert CannotFinalizeYet();
+        if (!tokenSettled && block.timestamp < deadline && raised < target) revert CannotFinalizeYet();
 
-        bool success = raised >= minRaise;
+        bool success = !tokenSettled && raised >= minRaise;
         status = success ? Status.Succeeded : Status.Failed;
         if (success) unclaimedTokens = totalTokensOwed;
         emit Finalized(status, raised);
@@ -138,7 +147,7 @@ contract CampaignEscrow is ReentrancyGuard {
         if (msg.sender != club) revert OnlyClub();
         if (status != Status.Succeeded) revert WrongStatus();
         if (proceedsWithdrawn) revert AlreadyWithdrawn();
-        if (recipient == address(0)) revert ZeroAddress();
+        if (recipient == address(0) || recipient == address(this)) revert InvalidRecipient(); // N-3
         proceedsWithdrawn = true;
         emit ProceedsWithdrawn(recipient, raised);
         stablecoin.safeTransfer(recipient, raised);
@@ -178,5 +187,10 @@ contract CampaignEscrow is ReentrancyGuard {
         contributions[msg.sender] = 0;
         emit Refunded(msg.sender, amount);
         stablecoin.safeTransfer(msg.sender, amount);
+    }
+
+    /// @dev Menor aporte (en unidades de stablecoin) que da al menos una unidad mínima de token.
+    function _minStep(uint256 price) private pure returns (uint256) {
+        return (price + 1e18 - 1) / 1e18;
     }
 }

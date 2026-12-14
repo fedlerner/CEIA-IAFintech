@@ -51,7 +51,7 @@ flowchart LR
 
 Además hay tests de KYC, control de accesos, doble reclamo, token congelado, dos tests de
 fuzzing (tokens proporcionales al aporte y que lo pagado nunca supere lo depositado) y los
-tests de regresión de la auditoría de la fase 5. En total, 43 tests.
+tests de regresión de la auditoría de la fase 5. En total, 48 tests.
 
 ## Fuera del alcance de la implementación (solo diseño)
 
