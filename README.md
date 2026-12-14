@@ -17,7 +17,7 @@ CEIA-IAFintech/
 ├── docs/                 # documentos de cada fase y decisiones de arquitectura (adr/)
 ├── src/economics/        # fase 2: campaña, liquidación, casos particulares y protecciones
 ├── tests/                # tests de la simulación
-├── contracts/            # fase 3: contratos en Solidity (Foundry)
+├── contracts/            # fase 3: KYC, token, custodia y distribución en Solidity (Foundry)
 ├── notebooks/            # fase 4: valuación de jugadores
 └── data/                 # datasets públicos o sintéticos
 ```
@@ -27,8 +27,8 @@ CEIA-IAFintech/
 | Fase | Estado |
 |---|---|
 | 1. Marco regulatorio y estado del arte | Pendiente |
-| 2. Modelo económico y simulación | En curso |
-| 3. Arquitectura y contratos inteligentes | Pendiente |
+| 2. Modelo económico y simulación | En curso (simulación y tests listos) |
+| 3. Arquitectura y contratos inteligentes | En curso (contratos y tests listos) |
 | 4. Componentes de IA | Pendiente |
 | 5. Seguridad, riesgos y gobernanza | Pendiente |
 | 6. Integración y entrega | Pendiente |
@@ -42,6 +42,13 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest                  # tests de la simulación
 simular-liquidacion     # ejemplo base y casos particulares
+```
+
+Contratos (requiere [Foundry](https://getfoundry.sh)):
+
+```bash
+git submodule update --init --recursive
+cd contracts && forge test
 ```
 
 ## Modelo de liquidación
