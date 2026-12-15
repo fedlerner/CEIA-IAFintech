@@ -31,7 +31,7 @@ venta. No se lee ningún precio de mercado dentro de la cadena.
 ### Herramientas
 - **Análisis estático:** Slither 0.11.6, con 102 detectores, sobre `contracts/src`.
 - **Linter del compilador:** `forge lint`, incluido en `forge build`.
-- **Tests y fuzzing:** Foundry, 48 tests, con 1.000 corridas por test de fuzzing.
+- **Tests y fuzzing:** Foundry, 50 tests, con 1.000 corridas por test de fuzzing.
 - **Revisión manual asistida por IA:** Claude (Anthropic), con supervisión del autor.
 - **Revisión con un segundo modelo:** Gemini (Google), con el prompt de
   [`auditoria/prompt-revision-llm.md`](auditoria/prompt-revision-llm.md). Resultados en la
@@ -132,7 +132,7 @@ envíos directos y polvo de redondeo). Con esto se cierra el ciclo de revisión 
 modelo: 13 hallazgos en total, todos reproducidos con tests antes de corregirlos.
 
 **Resultado de la auditoría:** sin hallazgos críticos abiertos. Los de severidad alta y media
-de las dos revisiones y de la re-auditoría están corregidos y tienen test (48 tests en
+de las dos revisiones y de la re-auditoría están corregidos y tienen test (50 tests en
 Foundry). Los que siguen
 abiertos son operativos (H-05, H-06) o aceptados (H-04, polvo de redondeo) y tienen un
 control fuera de la cadena. Slither da 0 hallazgos.

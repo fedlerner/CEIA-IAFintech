@@ -51,7 +51,7 @@ flowchart LR
 
 Además hay tests de KYC, control de accesos, doble reclamo, token congelado, dos tests de
 fuzzing (tokens proporcionales al aporte y que lo pagado nunca supere lo depositado) y los
-tests de regresión de la auditoría de la fase 5. En total, 48 tests.
+tests de regresión de la auditoría de la fase 5. En total, 50 tests (2 son de los contratos de la demo en testnet, `src/demo/`).
 
 ## Mercado secundario (diseño)
 

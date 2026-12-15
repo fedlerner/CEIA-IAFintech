@@ -15,3 +15,5 @@ data/raw/
 # Modelos entrenados (se regeneran con entrenar-valuacion)
 reports/valuacion/*.json
 !reports/valuacion/resumen.json
+# Despliegue local de la demo (anvil)
+contracts/deployments/31337.json

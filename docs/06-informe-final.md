@@ -15,7 +15,7 @@ La prueba de concepto tiene tres partes implementadas y probadas:
 - **Simulación del modelo económico** en Python: campaña, liquidación, casos particulares y
   protecciones al inversor (43 tests).
 - **Contratos inteligentes** en Solidity: KYC, token por jugador, custodia de la campaña y
-  distribución de la venta (48 tests de Foundry, Slither sin hallazgos y tres rondas de revisión
+  distribución de la venta (50 tests de Foundry, Slither sin hallazgos y tres rondas de revisión
   con un segundo modelo de lenguaje).
 - **Valuación de jugadores con XGBoost:** baja el error absoluto medio un 41 % respecto de un
   modelo de referencia, con explicabilidad por SHAP.

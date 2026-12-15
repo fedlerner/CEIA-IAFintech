@@ -6,6 +6,8 @@ libs = ["lib"]
 solc_version = "0.8.39"
 optimizer = true
 optimizer_runs = 200
+# El script de despliegue guarda las direcciones en deployments/<chainId>.json.
+fs_permissions = [{ access = "read-write", path = "./deployments" }]
 remappings = [
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
     "forge-std/=lib/forge-std/src/",
@@ -13,3 +15,7 @@ remappings = [
 
 [fuzz]
 runs = 1000
+
+
+[rpc_endpoints]
+base_sepolia = "https://sepolia.base.org"
