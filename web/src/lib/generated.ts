@@ -3140,12 +3140,12 @@ export const deployments: Record<number, {
   "84532": {
     "admin": "0xfF5aBC1180a0CEEBc4b7f71F85C31AbB3B3007F5",
     "chainId": 84532,
-    "deadline": 1797902679,
-    "distributor": "0x4DCd8d77A15CA8444f140CD65bA10a02fe5DFe0d",
-    "escrow": "0x8DCC236b6364987B11D3DE3784d6637C04008553",
-    "faucet": "0xe2Da2fE78D526acE85296cE74E88e3baCA9B1c03",
-    "kyc": "0x174118F90c82c9298A94881b41f50Ef5f48E56EF",
-    "stablecoin": "0x46CCB7aAcd8C0749e9b843A10F52fcf3D398e887",
-    "token": "0x3D970d64f13ec7f21db5186c53D8B7C4eaFbBE36"
+    "deadline": 1798857172,
+    "distributor": "0xca00159eC21DBc303489BA6769037653F74081ea",
+    "escrow": "0xA710AEB9B2D239787529e83Ee593EFea08cdcCF4",
+    "faucet": "0xAf92B5579F548e0B42eC60d051fec47A1Cd78fF7",
+    "kyc": "0xd116C19bCcB5aA7009E615949369c905A8D6aC42",
+    "stablecoin": "0x4271960c79120b2286cA9a6438Ffd32D7B93E2d4",
+    "token": "0x0bAEE7a07F364c4067bF87441012de62053D9eBf"
   }
 };

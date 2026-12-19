@@ -97,6 +97,7 @@ Basescan (hace falta una clave gratuita de la API de Etherscan, que sirve para B
 cd contracts
 cast wallet import demo --interactive    # una sola vez: guarda la clave cifrada, nunca en el repo
 export ETHERSCAN_API_KEY=...             # opcional, para verificar en Basescan
+CAMPAIGN_DAYS=14 TARGET_USD=100000 MIN_USD=30000 \
 forge script script/DeployDemo.s.sol --rpc-url base_sepolia --account demo --broadcast \
   --verify --etherscan-api-key "$ETHERSCAN_API_KEY"
 cd ../web && npm install && npm run sync # copia ABI y direcciones al prototipo
