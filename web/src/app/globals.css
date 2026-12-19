@@ -1,10 +1,10 @@
 :root {
   --bg: #f6f7f9; --card: #fff; --text: #1b1f24; --muted: #5d6673; --line: #e2e5ea;
-  --accent: #1f6feb; --ok: #1a7f37; --warn: #9a6700; --bad: #cf222e;
+  --accent: #1f6feb; --on-accent: #fff; --ok: #1a7f37; --warn: #9a6700; --bad: #cf222e;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #8d96a0; --line: #30363d;
-    --accent: #4493f8; --ok: #3fb950; --warn: #d29922; --bad: #f85149; }
+    --accent: #4493f8; --on-accent: #0d1117; --ok: #3fb950; --warn: #d29922; --bad: #f85149; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
@@ -24,7 +24,7 @@ h2 { font-size: 17px; margin: 0 0 12px; }
 .bar > div { height: 100%; background: var(--accent); }
 .bar .min { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--warn); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; cursor: pointer; }
+button { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; cursor: pointer; }
 button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 input { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); width: 160px; }

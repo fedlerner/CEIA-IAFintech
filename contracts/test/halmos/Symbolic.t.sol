@@ -74,18 +74,32 @@ contract SymbolicTest is BaseTest {
         assert(!escrow.proceedsWithdrawn());
     }
 
-    /// @notice (d) El guardián no puede bloquear una operación: en cualquier momento posterior
-    ///         a una pausa, o la pausa ya venció, o vence en a lo sumo PAUSE_DURATION.
-    function check_pausaAcotada(uint32 dt1, uint32 dt2) public {
+    /// @notice (d) El guardián no puede bloquear una operación. Después de una pausa, para
+    ///         cualquier momento posterior: un nuevo intento antes de que termine la espera
+    ///         revierte sin mover el vencimiento; durante la espera la operación no está
+    ///         pausada; y recién después se puede volver a pausar.
+    function check_pausaAcotada(uint32 dt) public {
+        uint256 t0 = block.timestamp;
         vm.prank(guardian);
         escrow.pause();
-        vm.warp(block.timestamp + dt1);
+        uint64 until = escrow.pausedUntil();
+        assert(until == t0 + escrow.PAUSE_DURATION());
+
+        vm.warp(t0 + dt);
+        uint256 now_ = block.timestamp;
+        // Durante la espera posterior al vencimiento no hay pausa.
+        if (now_ >= until) assert(!escrow.isPaused());
+
         vm.prank(guardian);
-        try escrow.pause() {} catch {}
-        vm.warp(block.timestamp + dt2);
-        vm.prank(guardian);
-        try escrow.pause() {} catch {}
-        assert(escrow.pausedUntil() <= block.timestamp + escrow.PAUSE_DURATION());
+        try escrow.pause() {
+            // Solo se puede renovar una vez cumplida la espera completa.
+            assert(now_ >= uint256(until) + escrow.PAUSE_COOLDOWN());
+            assert(escrow.pausedUntil() == now_ + escrow.PAUSE_DURATION());
+        } catch {
+            // Un intento rechazado no cambia el vencimiento.
+            assert(now_ < uint256(until) + escrow.PAUSE_COOLDOWN());
+            assert(escrow.pausedUntil() == until);
+        }
     }
 
     /// @notice (e) Ningún estado alcanzable deja retirar dos veces un reembolso.

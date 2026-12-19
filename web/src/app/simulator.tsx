@@ -13,10 +13,18 @@ export function Simulator() {
   const [price, setPrice] = useState(1);
   const [mine, setMine] = useState(100);
 
-  const n = target / price;
-  const effAlpha = (alpha / 100) * Math.min(raised / target, 1);
-  const holders = Math.max(p * (1 - dPct / 100), 0) * effAlpha;
-  const perToken = n > 0 ? holders / (raised / price) : 0;
+  // Los mismos límites que aceptan los contratos: sin divisiones por cero ni porcentajes
+  // fuera de rango.
+  const nums = [p, dPct, alpha, raised, target, price, mine];
+  const error =
+    nums.some((v) => !Number.isFinite(v) || v < 0) ? "Los valores tienen que ser números no negativos." :
+    target <= 0 || price <= 0 ? "El objetivo y el precio del token tienen que ser mayores que cero." :
+    dPct > 100 || alpha > 100 ? "Los porcentajes van de 0 a 100." :
+    raised > target ? "La campaña no puede recaudar más que el objetivo." : "";
+  const effAlpha = error ? 0 : (alpha / 100) * (raised / target);
+  const holders = error ? 0 : p * (1 - dPct / 100) * effAlpha;
+  const funded = error ? 0 : raised / price; // tokens emitidos (N)
+  const perToken = funded > 0 ? holders / funded : 0;
 
   const field = (label: string, v: number, set: (n: number) => void) => (
     <label className="small">
@@ -42,7 +50,9 @@ export function Simulator() {
         {field("Precio del token (US$)", price, setPrice)}
         {field("Mis tokens", mine, setMine)}
       </div>
-      <div className="grid" style={{ marginTop: 12 }}>
+      {error && <div className="small bad" style={{ marginTop: 12 }}>{error}</div>}
+      {!error && funded === 0 && <div className="small muted" style={{ marginTop: 12 }}>Sin aportes no se emiten tokens: no hay nada que liquidar.</div>}
+      <div className="grid" style={{ marginTop: 12, opacity: error ? 0.4 : 1 }}>
         <div className="stat"><div className="label">α efectivo</div><div className="value">{fmt(effAlpha * 100)} %</div></div>
         <div className="stat"><div className="label">Para los tenedores</div><div className="value">US$ {fmt(holders)}</div></div>
         <div className="stat"><div className="label">Valor por token</div><div className="value">US$ {fmt(perToken)}</div></div>

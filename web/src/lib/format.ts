@@ -16,13 +16,22 @@ export function tokens(v: bigint | undefined): string {
   return Number(formatUnits(v, TOKEN_DECIMALS)).toLocaleString("es-AR", { maximumFractionDigits: 2 });
 }
 
-export function parseUsd(s: string): bigint | null {
+/** Convierte un importe escrito en formato es-AR ("1.000,5") a unidades enteras. Devuelve
+ *  `null` si el texto no es un número no negativo; el cero es válido. */
+export function parseAmount(s: string, decimals: number): bigint | null {
+  const clean = s.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(clean)) return null;
   try {
-    const v = parseUnits(s.replace(/\./g, "").replace(",", ".") || "0", USD_DECIMALS);
-    return v > 0n ? v : null;
+    return parseUnits(clean, decimals);
   } catch {
     return null;
   }
+}
+
+/** Importe en tUSD estrictamente positivo (para aportes). */
+export function parseUsd(s: string): bigint | null {
+  const v = parseAmount(s, USD_DECIMALS);
+  return v !== null && v > 0n ? v : null;
 }
 
 export function eur(v: number): string {

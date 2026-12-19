@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { isAddress, maxUint256, parseUnits, zeroAddress, type Address } from "viem";
+import { isAddress, maxUint256, zeroAddress, type Address } from "viem";
 import {
   useConnect, useConnection, useConnectors, useDisconnect, usePublicClient,
   useReadContracts, useSwitchChain, useWriteContract,
 } from "wagmi";
 import { abis, deployments } from "@/lib/generated";
-import { parseUsd, shortAddr, tokens, usd } from "@/lib/format";
+import { parseAmount, parseUsd, shortAddr, tokens, TOKEN_DECIMALS, USD_DECIMALS, usd } from "@/lib/format";
 import { DEMO_CHAIN, type SupportedChainId } from "@/lib/wagmi";
 
 const STATUS = ["Abierta", "Exitosa", "Fallida"] as const;
@@ -97,6 +97,13 @@ export function Demo() {
   const canFinalize = loaded && status === 0 && (now >= deadline || raised >= target);
   const myPayout = loaded && supplyAtSale > 0n ? ((myTokens + myOwed) * holdersAmount) / supplyAtSale : 0n;
   const explorer = DEMO_CHAIN.blockExplorers?.default.url;
+  const sendTokens = parseAmount(sendAmt, TOKEN_DECIMALS);
+  // P y D: el cero es válido (jugador libre, P = D = 0), pero un texto inválido no.
+  const saleP = parseAmount(price, USD_DECIMALS);
+  const saleD = parseAmount(ded, USD_DECIMALS);
+  const saleError =
+    saleP === null || saleD === null ? "P y D tienen que ser importes válidos (0 o más)." :
+    saleD > saleP ? "Las deducciones no pueden superar al precio de venta." : "";
 
   async function run(label: string, steps: (() => Promise<`0x${string}`>)[]) {
     setBusy(true);
@@ -205,7 +212,7 @@ export function Demo() {
           <div className="muted small">Cualquiera puede cerrarla al vencer el plazo o al llegar al objetivo.</div>
           <div className="row">
             <button disabled={busy || !canFinalize} onClick={() => run("Cierre", [() => w({ ...e!, functionName: "finalize" })])}>Cerrar campaña</button>
-            <button disabled={busy || status !== 1 || myOwed === 0n} onClick={() => run("Reclamo de tokens", [() => w({ ...e!, functionName: "claimTokens" })])}>Reclamar tokens</button>
+            <button disabled={busy || status !== 1 || myOwed === 0n || saleReported} onClick={() => run("Reclamo de tokens", [() => w({ ...e!, functionName: "claimTokens" })])}>Reclamar tokens</button>
             <button disabled={busy || status !== 2 || myContribution === 0n} onClick={() => run("Devolución", [() => w({ ...e!, functionName: "refund" })])}>Recuperar mi aporte</button>
           </div>
 
@@ -215,8 +222,8 @@ export function Demo() {
             <input style={{ width: 300 }} placeholder="0x… destino" value={to} onChange={(x) => setTo(x.target.value)} />
             <input value={sendAmt} onChange={(x) => setSendAmt(x.target.value)} aria-label="Tokens" />
             <button
-              disabled={busy || !isAddress(to) || myTokens === 0n || saleReported}
-              onClick={() => run("Transferencia", [() => w({ ...t!, functionName: "transfer", args: [to as Address, parseUnits(sendAmt || "0", 18)] })])}
+              disabled={busy || !isAddress(to) || myTokens === 0n || saleReported || !sendTokens}
+              onClick={() => run("Transferencia", [() => w({ ...t!, functionName: "transfer", args: [to as Address, sendTokens!] })])}
             >Enviar</button>
           </div>
 
@@ -231,8 +238,11 @@ export function Demo() {
           ) : (
             <div className="muted small">Todavía no se informó la venta. Lo hace el oráculo (en la demo, la cuenta del club).</div>
           )}
+          {saleReported && myOwed > 0n && (
+            <div className="muted small">Tus tokens sin reclamar se liquidan directamente al cobrar.</div>
+          )}
           <div className="row">
-            <button disabled={busy || !saleReported || !deposited || myPayout === 0n} onClick={() => run("Cobro", [() => w({ ...s!, functionName: "redeem" })])}>Cobrar</button>
+            <button disabled={busy || !saleReported || !deposited || myTokens + myOwed === 0n} onClick={() => run("Cobro", [() => w({ ...s!, functionName: "redeem" })])}>Cobrar</button>
             {saleReported && !deposited && <span className="small warn">Falta que el club deposite el monto de la venta.</span>}
           </div>
 
@@ -256,9 +266,10 @@ export function Demo() {
                 <span className="small">P</span><input value={price} onChange={(x) => setPrice(x.target.value)} />
                 <span className="small">D</span><input value={ded} onChange={(x) => setDed(x.target.value)} />
                 <button
-                  disabled={busy || status !== 1 || saleReported || distPaused || !parseUsd(price)}
-                  onClick={() => run("Informe de venta", [() => w({ ...s!, functionName: "reportSale", args: [parseUsd(price)!, parseUsd(ded) ?? 0n] })])}
+                  disabled={busy || status !== 1 || saleReported || distPaused || saleError !== ""}
+                  onClick={() => run("Informe de venta", [() => w({ ...s!, functionName: "reportSale", args: [saleP!, saleD!] })])}
                 >Informar venta</button>
+                {saleError && <span className="small bad">{saleError}</span>}
               </div>
               <div className="row">
                 <button
