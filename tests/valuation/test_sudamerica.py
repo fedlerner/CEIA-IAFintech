@@ -85,6 +85,33 @@ def test_respuesta_sin_exito_no_se_guarda(tmp_path, monkeypatch):
     assert not (tmp_path / "cache" / "1.json").exists()
 
 
+def test_error_de_red_cuenta_como_falla_y_sigue(tmp_path, monkeypatch):
+    ok = json.dumps({"success": True, "data": {"performance": []}}).encode()
+
+    def get(url):
+        if url.endswith("/1"):
+            raise TimeoutError("timeout")
+        return 200, ok
+
+    monkeypatch.setattr(scrape_sudamerica, "_client", lambda: get)
+    monkeypatch.setattr(scrape_sudamerica.time, "sleep", lambda s: None)
+    scrape_sudamerica.download([1, 2], tmp_path / "cache", delay=0)
+    assert not (tmp_path / "cache" / "1.json").exists()
+    assert (tmp_path / "cache" / "2.json").exists()
+
+
+def test_rango_de_cobertura_por_liga():
+    vals = pd.DataFrame({
+        "player_id": [1, 2], "date": pd.to_datetime(["2020-01-01", "2020-01-01"]),
+        "player_club_domestic_competition_id": ["ARG1", "BRA1"],
+    })
+    extra = pd.DataFrame({"player_id": [1, 2, 2],
+                          "date": pd.to_datetime(["2019-01-01", "2018-01-01", "2026-01-01"])})
+    cov = data.complete_leagues(vals, extra)
+    assert cov["ARG1"] == (pd.Timestamp("2019-01-01"), pd.Timestamp("2019-01-01"))
+    assert cov["BRA1"][1] == pd.Timestamp("2026-01-01")
+
+
 def test_sin_archivo_sudamerica_la_liga_queda_sin_datos(raw_dir):
     raw = data.load(raw_dir)
     row = features.build(raw, min_date="2015-01-01").iloc[0]

@@ -52,18 +52,23 @@ def _read(path: Path, name: str, usecols: list[str] | None = None) -> pd.DataFra
 
 
 def complete_leagues(valuations: pd.DataFrame, extra: pd.DataFrame, since: str = "2014-07-01",
-                     min_share: float = 0.95) -> list[str]:
+                     min_share: float = 0.95) -> dict[str, tuple[pd.Timestamp, pd.Timestamp]]:
     """Ligas cuya descarga está completa: al menos `min_share` de sus jugadores valuados tienen
     partidos en el archivo. Una descarga parcial (`--limit`, `--leagues`) no marca la liga como
-    cubierta, para no tomar como "no jugó" a los jugadores que no se bajaron."""
+    cubierta, para no tomar como "no jugó" a los jugadores que no se bajaron.
+
+    Devuelve liga -> (primer, último partido) de los jugadores de esa liga: el rango se calcula
+    por liga, no con todo el archivo.
+    """
     got = set(extra["player_id"].unique())
-    out = []
+    out: dict[str, tuple[pd.Timestamp, pd.Timestamp]] = {}
     for league in SUDAMERICA_LEAGUES:
         sel = valuations[(valuations["player_club_domestic_competition_id"] == league)
                          & (valuations["date"] >= since)]
         target = set(sel["player_id"].unique())
         if target and len(target & got) / len(target) >= min_share:
-            out.append(league)
+            dates = extra.loc[extra["player_id"].isin(target), "date"]
+            out[league] = (dates.min(), dates.max())
         elif target:
             warnings.warn(f"Descarga de partidos incompleta para {league}: no se marca como cubierta.",
                           stacklevel=2)
@@ -92,8 +97,7 @@ def load(path: Path | str = DEFAULT_DIR, include_sudamerica: bool = True) -> Raw
         known = pd.MultiIndex.from_frame(appearances[["player_id", "date"]])
         extra = extra[~pd.MultiIndex.from_frame(extra[["player_id", "date"]]).isin(known)]
         appearances = pd.concat([appearances, extra], ignore_index=True)
-        span = (extra["date"].min(), extra["date"].max())
-        extra_coverage = {league: span for league in complete_leagues(valuations, extra)}
+        extra_coverage = complete_leagues(valuations, extra)
 
     try:
         competitions = _read(path, "competitions", ["competition_id", "name", "country_name"])

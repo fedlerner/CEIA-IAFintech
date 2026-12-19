@@ -80,7 +80,10 @@ def download(ids: list[int], cache: Path, delay: float, max_failures: int = 10) 
           flush=True)
     failures = 0
     for n, pid in enumerate(pending, 1):
-        status, body = get(BASE_URL.format(player_id=pid))
+        try:
+            status, body = get(BASE_URL.format(player_id=pid))
+        except Exception as e:  # noqa: BLE001 - red caída o timeout: cuenta como falla y sigue
+            status, body = 0, repr(e).encode()
         try:
             data = json.loads(body)
         except json.JSONDecodeError:
