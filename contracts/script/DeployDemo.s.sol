@@ -50,6 +50,7 @@ contract DeployDemo is Script {
 
         token.grantRole(token.MINTER_ROLE(), address(escrow));
         token.grantRole(token.SETTLER_ROLE(), address(distributor));
+        token.grantRole(token.GUARDIAN_ROLE(), admin);
         distributor.grantRole(distributor.SALE_ORACLE_ROLE(), admin);
         kyc.grantRole(kyc.KYC_OPERATOR_ROLE(), address(faucet));
         usd.grantRole(usd.MINTER_ROLE(), address(faucet));

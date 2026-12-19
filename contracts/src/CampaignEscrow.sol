@@ -6,12 +6,14 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {KYCRegistry} from "./KYCRegistry.sol";
 import {PlayerToken} from "./PlayerToken.sol";
+import {EmergencyPause} from "./EmergencyPause.sol";
 
 /// @title Custodia de la campaña de financiamiento (todo o nada)
 /// @notice Retiene los aportes hasta el cierre. Si se alcanza el mínimo, transfiere los
 ///         fondos al club y cada inversor reclama sus tokens; si no, cada inversor retira
 ///         su aporte. Equivale a `economics.campaign.Campaign`.
-contract CampaignEscrow is ReentrancyGuard {
+///         Un guardián puede pausar los aportes nuevos; los retiros nunca se pausan.
+contract CampaignEscrow is ReentrancyGuard, EmergencyPause {
     using SafeERC20 for IERC20;
 
     enum Status {
@@ -95,7 +97,7 @@ contract CampaignEscrow is ReentrancyGuard {
     }
 
     /// @notice Aporta stablecoins. Si el aporte supera lo que falta, solo se toma el resto.
-    function contribute(uint256 amount) external nonReentrant returns (uint256 accepted) {
+    function contribute(uint256 amount) external nonReentrant whenNotPaused returns (uint256 accepted) {
         if (status != Status.Open) revert NotOpen();
         if (token.settled()) revert TokenAlreadySettled(); // G-H2
         // slither-disable-next-line timestamp
@@ -187,6 +189,11 @@ contract CampaignEscrow is ReentrancyGuard {
         contributions[msg.sender] = 0;
         emit Refunded(msg.sender, amount);
         stablecoin.safeTransfer(msg.sender, amount);
+    }
+
+    /// @dev El guardián es quien tenga `GUARDIAN_ROLE` en el token (lo asigna su administrador).
+    function _isGuardian(address account) internal view override returns (bool) {
+        return token.hasRole(token.GUARDIAN_ROLE(), account);
     }
 
     /// @dev Menor aporte (en unidades de stablecoin) que da al menos una unidad mínima de token.

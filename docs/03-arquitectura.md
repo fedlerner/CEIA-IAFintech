@@ -25,6 +25,7 @@ flowchart LR
 | `PlayerToken` | ERC-20 por jugador; solo lo tienen cuentas verificadas; guarda α; se congela al liquidar | — |
 | `CampaignEscrow` | Campaña todo o nada: aportes, cierre, emisión de tokens o devolución | `economics.campaign` |
 | `SaleDistributor` | Recibe la venta del oráculo, cobra al club (P − D) × α y paga a cada tenedor | `economics.liquidation` |
+| `EmergencyPause` | Pausa de emergencia acotada (3 días, sin encadenar) que heredan la custodia y la distribución; nunca frena retiros | — |
 
 ## Flujo
 
@@ -51,7 +52,7 @@ flowchart LR
 
 Además hay tests de KYC, control de accesos, doble reclamo, token congelado, dos tests de
 fuzzing (tokens proporcionales al aporte y que lo pagado nunca supere lo depositado) y los
-tests de regresión de la auditoría de la fase 5. En total, 50 tests (2 son de los contratos de la demo en testnet, `src/demo/`).
+tests de regresión de la auditoría de la fase 5 y de la pausa de emergencia. En total, 60 tests (2 son de los contratos de la demo en testnet, `src/demo/`). Aparte, `test/halmos/` tiene las propiedades que se verifican con ejecución simbólica (sección 5.2.3).
 
 ## Mercado secundario (diseño)
 
