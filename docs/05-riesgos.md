@@ -1,8 +1,10 @@
 # 5. Seguridad, riesgos y gobernanza
 
-> Alcance: los cuatro contratos de `contracts/src/` (266 líneas de código), el modelo de
-> valuación de `src/valuation/` y la operación de la plataforma. Los contratos no se despliegan
-> en ninguna red; todo se prueba en forma local.
+> Alcance: los cuatro contratos de `contracts/src/` más el módulo de pausa de emergencia, el
+> modelo de valuación de `src/valuation/` y la operación de la plataforma. La versión de la
+> fase 5 se desplegó para la demo en Base Sepolia (red de prueba, chain id 84532; direcciones en
+> `contracts/deployments/84532.json`). La sección 5.7 agrega los controles que surgieron al
+> contrastar el trabajo con las clases 7 y 8 de la cursada.
 
 ## 5.1 Modelo de amenazas
 
@@ -19,6 +21,8 @@
 | Token | Tenencia por cuentas no verificadas | Transferencia a cualquier dirección | `_update` exige KYC de origen y destino | `PlayerTokenTest` |
 | Token | Dilución por emisión arbitraria | Rol `MINTER_ROLE` mal asignado | Solo la custodia emite; administrador en multifirma (operativo) | `test_soloElMinterEmite` |
 | Liquidación | Precio de venta falseado | Oráculo del evento de venta | Rol separado, informe único, evento auditable; riesgo abierto (ADR 0003) | `test_soloElOraculoInformaLaVenta` |
+| Liquidación | Informe de venta erróneo o con el oráculo comprometido | Clave del oráculo robada o error de escala | Pausa de emergencia del informe por hasta 3 días, sin poder encadenarla (5.7) | `test_pausaFrenaInformeDeVentaYDespuesSigue`, `check_pausaAcotada` |
+| Aportes en custodia | Entrada de fondos durante un incidente | Front-end o stablecoin comprometidos | Pausa de emergencia de `contribute`; los retiros nunca se pausan (5.7) | `test_pausaFrenaAportes`, `test_pausaNoBloqueaReembolsos` |
 | Mercado secundario | Manipulación del precio, préstamos flash | AMM con poca liquidez | Diseño: banda de precio justo y cortes automáticos (fase 4) | Diseño |
 | Valuación | El modelo de IA fija mal un precio | Error o sesgo del modelo | La IA solo sugiere; la liquidación usa el precio real y es determinista | `test_formulaConDeduccionesYAlphaParcial` |
 
@@ -31,7 +35,8 @@ venta. No se lee ningún precio de mercado dentro de la cadena.
 ### Herramientas
 - **Análisis estático:** Slither 0.11.6, con 102 detectores, sobre `contracts/src`.
 - **Linter del compilador:** `forge lint`, incluido en `forge build`.
-- **Tests y fuzzing:** Foundry, 48 tests, con 1.000 corridas por test de fuzzing.
+- **Tests y fuzzing:** Foundry, 60 tests, con 1.000 corridas por test de fuzzing.
+- **Ejecución simbólica:** Halmos 0.3.3, con las propiedades de `contracts/test/halmos/` (5.2.3).
 - **Revisión manual asistida por IA:** Claude (Anthropic), con supervisión del autor.
 - **Revisión con un segundo modelo:** Gemini (Google), con el prompt de
   [`auditoria/prompt-revision-llm.md`](auditoria/prompt-revision-llm.md). Resultados en la
@@ -68,11 +73,29 @@ Cada corrección tiene su test en `contracts/test/SaleDistributor.t.sol`, en la 
 
 | Pilar | Aplicación en este trabajo |
 |---|---|
-| 1. Modelos sobre el bytecode de la EVM | No aplicado. Los contratos no se despliegan, así que no hay bytecode de producción para analizar. Queda como control previo al despliegue. |
+| 1. Modelos sobre el bytecode de la EVM | Parcial. Se aplicó el punto 1 del checklist (5.4): los seis contratos de la demo desplegados en Base Sepolia están verificados en Basescan y en Sourcify, es decir, se comprobó que el bytecode en la red sale exactamente del código auditado (solc 0.8.39, optimizador con 200 corridas). El análisis del bytecode con modelos de IA queda como trabajo futuro. |
 | 2. Redes neuronales de grafos (GNN) | No aplicado al código. Se usa el mismo enfoque de grafos en el diseño de detección de manipulación del mercado secundario (fase 4). |
 | 3. LLM + RAG | Revisión manual con Claude y segunda revisión con Gemini, siempre confirmadas con Slither y tests, nunca aceptadas sin verificar. |
-| 4. Ejecución simbólica guiada por IA | Parcial: el fuzzing de invariantes de Foundry cubre las dos propiedades contables principales. La ejecución simbólica (Halmos) queda como trabajo futuro. |
-| 5. Verificación formal | No aplicada por alcance. Las invariantes a formalizar son: (a) lo pagado nunca supera lo depositado; (b) la suma de pagos es proporcional a los tokens; (c) solo el club puede depositar. Las dos primeras ya están probadas por fuzzing. |
+| 4. Ejecución simbólica guiada por IA | Aplicado con Halmos sobre los contratos reales (sin IA en la guía de caminos). Ver la tabla de propiedades debajo. |
+| 5. Verificación formal | Parcial. Halmos prueba tres propiedades para todos los valores de sus parámetros dentro de los rangos indicados (es una demostración acotada, no una muestra). Una verificación formal completa con Certora, sin cotas, queda como trabajo futuro. |
+
+**Propiedades verificadas con Halmos** (`halmos --match-contract SymbolicTest`):
+
+| Propiedad | Función | Resultado |
+|---|---|---|
+| Solo el club retira lo recaudado, para cualquier cuenta que llame y cualquier destino | `check_soloElClubRetira` | Probada |
+| Un reembolso no se puede cobrar dos veces y devuelve exactamente lo aportado, para todo monto por debajo del mínimo | `check_reembolsoUnico` | Probada |
+| Tras cualquier secuencia de pausas, la pausa vence a lo sumo 3 días después (el guardián demora, no bloquea) | `check_pausaAcotada` | Probada |
+| Lo pagado nunca supera lo depositado, con reparto de aportes simbólico | `pesado_pagosNoSuperanDeposito_reparto` | Sin terminar en 20 min (no lineal) |
+| Lo mismo con precio y deducciones simbólicos | `pesado_pagosNoSuperanDeposito_precio` | Sin terminar en 20 min (no lineal) |
+| Quien aportó más no cobra menos | `pesado_pagoMonotono` | Sin terminar en 20 min (no lineal) |
+
+Las tres últimas mezclan multiplicaciones y divisiones de 256 bits con valores simbólicos, un
+caso difícil para los solucionadores SMT. Mientras tanto las cubre el fuzzing de Foundry (1.000
+corridas por test), y quedan como trabajo futuro para Certora o para Halmos con más tiempo.
+
+Como advierte el material de la cursada, la demostración vale solo para las propiedades que
+están escritas: Halmos no detecta un error de diseño que ninguna propiedad describa.
 
 ### 5.2.4 Revisión con un segundo modelo de lenguaje
 
@@ -132,8 +155,8 @@ envíos directos y polvo de redondeo). Con esto se cierra el ciclo de revisión 
 modelo: 13 hallazgos en total, todos reproducidos con tests antes de corregirlos.
 
 **Resultado de la auditoría:** sin hallazgos críticos abiertos. Los de severidad alta y media
-de las dos revisiones y de la re-auditoría están corregidos y tienen test (48 tests en
-Foundry). Los que siguen
+de las dos revisiones y de la re-auditoría están corregidos y tienen test (60 tests en
+Foundry, contando los de la pausa de emergencia). Los que siguen
 abiertos son operativos (H-05, H-06) o aceptados (H-04, polvo de redondeo) y tienen un
 control fuera de la cadena. Slither da 0 hallazgos.
 
@@ -144,7 +167,7 @@ control fuera de la cadena. Slither da 0 hallazgos.
 | 1. Diseño | Liquidación determinista separada de la IA; patrón pull; token congelado al liquidar; contratos chicos y sin actualizaciones (no son proxies). |
 | 2. Código | OpenZeppelin 5.4, `ReentrancyGuard`, `SafeERC20`, errores tipados, solc 0.8.39 sin `via_ir`. |
 | 3. Aseguramiento continuo | CI con tests, fuzzing, `forge fmt`, Slither y tests de Python en cada push. |
-| 4. Operación | Roles privilegiados en multifirma, timelock para cambios de roles, KYC fuera de la cadena con revocación. |
+| 4. Operación | Roles privilegiados en multifirma, timelock para cambios de roles, KYC fuera de la cadena con revocación. Guardián con pausa de emergencia acotada (5.7). |
 | 5. Monitoreo | Eventos en cada paso (aportes, cierre, informe, depósito, retiros) para conciliar y auditar fuera de la cadena. |
 
 ## 5.4 Checklist del comité de riesgos antes de desplegar
@@ -156,7 +179,7 @@ control fuera de la cadena. Slither da 0 hallazgos.
 5. **Stablecoin:** emisor regulado, sin comisiones por transferencia (los contratos rechazan las que cobran, G-H1) y sin rebase. Si tiene lista de bloqueo, el club retira a una cuenta habilitada (G-M1).
 8. **Informe de venta:** doble control del monto y del orden de los parámetros antes de firmar, porque el informe congela el token (G-B2).
 6. **Pruebas:** todos los tests y Slither en verde sobre el commit exacto que se despliega.
-7. **Respuesta a incidentes:** responsables, canal de aviso a inversores y procedimiento ante un informe de venta erróneo.
+7. **Respuesta a incidentes:** responsables, canal de aviso a inversores y procedimiento ante un informe de venta erróneo. `GUARDIAN_ROLE` asignado a una multifirma distinta de la del oráculo y de la del club, que pausa ante cualquier alerta y avisa a los inversores.
 
 ## 5.5 Riesgos de los modelos de IA (NIST AI RMF e ISO/IEC 42001)
 
@@ -181,3 +204,24 @@ la documentación del ciclo de vida (`docs/04-ia.md`). La certificación queda f
   de operaciones sospechosas. La detección de manipulación de la fase 4 alimenta ese monitoreo.
 - Los eventos de los contratos permiten reconstruir el historial completo de cada cuenta para
   un reporte.
+
+## 5.7 Pausa de emergencia (cortacircuitos)
+
+En la clase 7 el checklist del comité de riesgos incluye cortacircuitos automáticos y límites
+al movimiento de capital, y en la clase 8 se vio que RTS 6 y MiFID II exigen poder frenar la
+operatoria en el acto (kill switch). Los contratos de la fase 5 no tenían ningún freno: ante un
+oráculo comprometido, la única defensa era el control operativo antes de firmar.
+
+`EmergencyPause` (`contracts/src/EmergencyPause.sol`) agrega un freno acotado:
+
+| Regla | Motivo |
+|---|---|
+| Pausa solo `contribute` (custodia) y `reportSale` (distribución) | Son las dos entradas que pueden empeorar un incidente: nuevos fondos y el informe que congela el token. |
+| Nunca pausa `refund`, `claimTokens`, `withdrawProceeds`, `depositProceeds` ni `redeem` | El guardián no tiene poder sobre los fondos de los inversores, el mismo criterio que llevó a no agregar una función de rescate (G-M3). |
+| Vence sola a los 3 días y no se puede extender | Si se pierde la clave del guardián, la pausa no queda trabada. |
+| Exige 1 día sin pausa antes de volver a pausar | Un guardián malicioso puede demorar una operación como mucho 3 días por vez, pero no impedirla. Lo prueba `check_pausaAcotada`. |
+| El guardián es quien tiene `GUARDIAN_ROLE` en el token | No cambian los constructores y el administrador puede rotarlo. |
+
+Si la custodia queda pausada cerca del plazo, la campaña puede no llegar al mínimo y cerrar
+como fallida. Es aceptable: en ese caso cada inversor recupera su aporte completo.
+

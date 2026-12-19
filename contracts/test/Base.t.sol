@@ -21,6 +21,7 @@ abstract contract BaseTest is Test {
     address internal alice = makeAddr("alice");
     address internal bob = makeAddr("bob");
     address internal mallory = makeAddr("mallory"); // sin KYC
+    address internal guardian = makeAddr("guardian");
 
     MockStablecoin internal usd;
     KYCRegistry internal kyc;
@@ -44,6 +45,7 @@ abstract contract BaseTest is Test {
         vm.startPrank(admin);
         token.grantRole(token.MINTER_ROLE(), address(escrow));
         token.grantRole(token.SETTLER_ROLE(), address(distributor));
+        token.grantRole(token.GUARDIAN_ROLE(), guardian);
         distributor.grantRole(distributor.SALE_ORACLE_ROLE(), oracle);
         kyc.verify(alice);
         kyc.verify(bob);

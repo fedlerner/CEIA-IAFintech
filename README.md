@@ -22,7 +22,7 @@ ruta en [`Hoja_de_Ruta-CrowdFunding_tokenizado_jugadores.pdf`](Hoja_de_Ruta-Crow
 |---|---|---|
 | 1. Marco regulatorio y estado del arte | [`docs/01-marco-regulatorio.md`](docs/01-marco-regulatorio.md) | Matriz de restricciones (FIFA, CNV, UIF) y alternativas |
 | 2. Modelo económico y simulación | [`docs/02-modelo-economico.md`](docs/02-modelo-economico.md) | Simulación con 43 tests |
-| 3. Arquitectura y contratos inteligentes | [`docs/03-arquitectura.md`](docs/03-arquitectura.md), [`docs/adr/`](docs/adr/) | 4 contratos, 48 tests, 5 ADR |
+| 3. Arquitectura y contratos inteligentes | [`docs/03-arquitectura.md`](docs/03-arquitectura.md), [`docs/adr/`](docs/adr/) | 4 contratos y una pausa de emergencia, 60 tests, Halmos, 5 ADR |
 | 4. Componentes de IA | [`docs/04-ia.md`](docs/04-ia.md) | XGBoost: MAE −41 % frente a la referencia |
 | 5. Seguridad, riesgos y gobernanza | [`docs/05-riesgos.md`](docs/05-riesgos.md) | Slither sin hallazgos; auditoría sin críticos abiertos |
 | 6. Integración y entrega | [`docs/06-informe-final.md`](docs/06-informe-final.md) | Informe final |
@@ -38,6 +38,7 @@ CEIA-IAFintech/
 ├── notebooks/            # fase 4: notebook de valuación
 ├── contracts/            # fase 3: contratos en Solidity (Foundry) y sus tests
 ├── reports/valuacion/    # métricas y gráficos del modelo
+├── web/                  # prototipo web (Next.js) para la demo en testnet
 └── data/raw/             # dataset público (no se versiona)
 ```
 
@@ -77,12 +78,32 @@ Requiere [Foundry](https://getfoundry.sh).
 ```bash
 git submodule update --init --recursive
 cd contracts
-forge test              # 48 tests, incluidos los de fuzzing
+forge test              # 60 tests, incluidos los de fuzzing
+halmos --match-contract SymbolicTest      # opcional: pip install halmos
 slither . --filter-paths "lib/|test/"   # opcional: pip install slither-analyzer
 ```
 
 La integración continua (`.github/workflows/ci.yml`) corre `ruff`, `pytest`, `forge fmt`,
-`forge test` y Slither en cada pull request.
+`forge test`, Slither y Halmos en cada pull request.
+
+### Demo en la red de prueba
+
+La demo despliega los cuatro contratos, una stablecoin de prueba (tUSD) y una canilla que
+verifica el KYC y entrega tUSD a quien la usa. Quien despliega queda como club, oráculo y
+guardián de la pausa de emergencia. Con `--verify`, el código fuente queda verificado en
+Basescan (hace falta una clave gratuita de la API de Etherscan, que sirve para Base Sepolia).
+
+```bash
+cd contracts
+cast wallet import demo --interactive    # una sola vez: guarda la clave cifrada, nunca en el repo
+export ETHERSCAN_API_KEY=...             # opcional, para verificar en Basescan
+forge script script/DeployDemo.s.sol --rpc-url base_sepolia --account demo --broadcast \
+  --verify --etherscan-api-key "$ETHERSCAN_API_KEY"
+cd ../web && npm install && npm run sync # copia ABI y direcciones al prototipo
+```
+
+El prototipo web está en [`web/`](web/README.md) y se publica en Vercel con `web` como
+directorio raíz.
 
 ## Modelo de liquidación
 

@@ -42,3 +42,23 @@ jobs:
           target: contracts
           slither-args: --filter-paths "lib/|test/"
           fail-on: low
+
+  halmos:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      # Halmos 0.3.3 no soporta el cheatcode deployCode que usa forge stable para los
+      # despliegues de los tests; se fija la versión con la que se verificó localmente.
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install halmos==0.3.3
+      - run: halmos --match-contract SymbolicTest

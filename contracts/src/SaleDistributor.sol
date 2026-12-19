@@ -8,6 +8,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {PlayerToken} from "./PlayerToken.sol";
 import {KYCRegistry} from "./KYCRegistry.sol";
 import {CampaignEscrow} from "./CampaignEscrow.sol";
+import {EmergencyPause} from "./EmergencyPause.sol";
 
 /// @title Distribución del producido de la venta del jugador
 /// @notice 1. El oráculo del evento de venta (en producción, una multifirma con respaldo
@@ -16,7 +17,9 @@ import {CampaignEscrow} from "./CampaignEscrow.sol";
 ///            (P - D) * alpha * recaudado / objetivo.
 ///         3. Cada inversor verificado retira lo suyo quemando sus tokens (patrón pull).
 ///         Equivale a `economics.liquidation.liquidate`.
-contract SaleDistributor is AccessControl, ReentrancyGuard {
+///         Un guardián puede pausar el informe de venta (por ejemplo, ante un oráculo
+///         comprometido) por un plazo acotado; `redeem` nunca se pausa.
+contract SaleDistributor is AccessControl, ReentrancyGuard, EmergencyPause {
     using SafeERC20 for IERC20;
 
     bytes32 public constant SALE_ORACLE_ROLE = keccak256("SALE_ORACLE_ROLE");
@@ -77,7 +80,12 @@ contract SaleDistributor is AccessControl, ReentrancyGuard {
     }
 
     /// @notice Informa la venta, fija lo que corresponde a los tenedores y congela el token.
-    function reportSale(uint256 salePrice_, uint256 deductions_) external nonReentrant onlyRole(SALE_ORACLE_ROLE) {
+    function reportSale(uint256 salePrice_, uint256 deductions_)
+        external
+        nonReentrant
+        whenNotPaused
+        onlyRole(SALE_ORACLE_ROLE)
+    {
         if (saleReported) revert AlreadyReported();
         if (escrow.status() != CampaignEscrow.Status.Succeeded) revert CampaignNotSucceeded(); // G-H2
         if (deductions_ > salePrice_) revert DeductionsExceedPrice(); // G-B2
@@ -132,5 +140,10 @@ contract SaleDistributor is AccessControl, ReentrancyGuard {
         emit Redeemed(msg.sender, total, payout);
         if (balance > 0) token.burnForSettlement(msg.sender, balance);
         if (payout > 0) stablecoin.safeTransfer(msg.sender, payout);
+    }
+
+    /// @dev El mismo guardián que la custodia: `GUARDIAN_ROLE` en el token.
+    function _isGuardian(address account) internal view override returns (bool) {
+        return token.hasRole(token.GUARDIAN_ROLE(), account);
     }
 }

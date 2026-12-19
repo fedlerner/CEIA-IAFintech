@@ -11,6 +11,8 @@ import {KYCRegistry} from "./KYCRegistry.sol";
 contract PlayerToken is ERC20, AccessControl {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     bytes32 public constant SETTLER_ROLE = keccak256("SETTLER_ROLE");
+    /// @notice Guardián de la pausa de emergencia de la custodia y de la distribución.
+    bytes32 public constant GUARDIAN_ROLE = keccak256("GUARDIAN_ROLE");
 
     KYCRegistry public immutable kyc;
     /// @notice Porcentaje del pase tokenizado (alpha), en puntos básicos (10_000 = 100 %).
