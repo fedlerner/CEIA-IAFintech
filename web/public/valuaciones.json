@@ -5,9 +5,9 @@
     "posicion": "Defender",
     "edad": 18.9,
     "fecha": "2026-05-22",
-    "partidos_365": 0,
+    "partidos_365": 34,
     "valor_real_eur": 6000000,
-    "valor_predicho_eur": 844000
+    "valor_predicho_eur": 4499000
   },
   {
     "jugador": "Franco Ibarra",
@@ -15,9 +15,9 @@
     "posicion": "Midfield",
     "edad": 25.1,
     "fecha": "2026-05-22",
-    "partidos_365": 0,
+    "partidos_365": 38,
     "valor_real_eur": 6000000,
-    "valor_predicho_eur": 798000
+    "valor_predicho_eur": 3311000
   },
   {
     "jugador": "Gastón Lodico",
@@ -25,9 +25,9 @@
     "posicion": "Midfield",
     "edad": 28.0,
     "fecha": "2026-05-22",
-    "partidos_365": 0,
+    "partidos_365": 31,
     "valor_real_eur": 3800000,
-    "valor_predicho_eur": 1267000
+    "valor_predicho_eur": 2325000
   },
   {
     "jugador": "Gonzalo Ríos",
@@ -35,9 +35,9 @@
     "posicion": "Midfield",
     "edad": 27.3,
     "fecha": "2026-05-22",
-    "partidos_365": 0,
+    "partidos_365": 39,
     "valor_real_eur": 2000000,
-    "valor_predicho_eur": 1759000
+    "valor_predicho_eur": 1319000
   },
   {
     "jugador": "Nicolás Tripichio",
@@ -45,9 +45,9 @@
     "posicion": "Midfield",
     "edad": 30.4,
     "fecha": "2026-05-22",
-    "partidos_365": 0,
+    "partidos_365": 41,
     "valor_real_eur": 2000000,
-    "valor_predicho_eur": 724000
+    "valor_predicho_eur": 864000
   },
   {
     "jugador": "Santiago López García",
@@ -55,9 +55,9 @@
     "posicion": "Midfield",
     "edad": 28.5,
     "fecha": "2026-05-22",
-    "partidos_365": 0,
+    "partidos_365": 32,
     "valor_real_eur": 1800000,
-    "valor_predicho_eur": 901000
+    "valor_predicho_eur": 981000
   },
   {
     "jugador": "Nuno Moreira",
@@ -65,9 +65,9 @@
     "posicion": "Attack",
     "edad": 26.9,
     "fecha": "2026-05-26",
-    "partidos_365": 0,
+    "partidos_365": 65,
     "valor_real_eur": 7000000,
-    "valor_predicho_eur": 3675000
+    "valor_predicho_eur": 3765000
   },
   {
     "jugador": "Breno Lopes",
@@ -75,9 +75,9 @@
     "posicion": "Attack",
     "edad": 30.3,
     "fecha": "2026-05-26",
-    "partidos_365": 0,
+    "partidos_365": 51,
     "valor_real_eur": 3000000,
-    "valor_predicho_eur": 1314000
+    "valor_predicho_eur": 1671000
   },
   {
     "jugador": "Guga",
@@ -85,9 +85,9 @@
     "posicion": "Defender",
     "edad": 27.7,
     "fecha": "2026-05-26",
-    "partidos_365": 3,
+    "partidos_365": 48,
     "valor_real_eur": 2000000,
-    "valor_predicho_eur": 1555000
+    "valor_predicho_eur": 1997000
   },
   {
     "jugador": "Zé Rafael",
@@ -95,9 +95,9 @@
     "posicion": "Midfield",
     "edad": 32.9,
     "fecha": "2026-05-26",
-    "partidos_365": 0,
+    "partidos_365": 36,
     "valor_real_eur": 1500000,
-    "valor_predicho_eur": 1618000
+    "valor_predicho_eur": 880000
   },
   {
     "jugador": "Jon Martín",
@@ -107,7 +107,7 @@
     "fecha": "2026-06-05",
     "partidos_365": 32,
     "valor_real_eur": 25000000,
-    "valor_predicho_eur": 11700000
+    "valor_predicho_eur": 8262000
   },
   {
     "jugador": "Antoine Griezmann",
@@ -117,7 +117,7 @@
     "fecha": "2026-06-05",
     "partidos_365": 59,
     "valor_real_eur": 8000000,
-    "valor_predicho_eur": 4933000
+    "valor_predicho_eur": 6438000
   },
   {
     "jugador": "Largie Ramazani",
@@ -127,7 +127,7 @@
     "fecha": "2026-06-05",
     "partidos_365": 31,
     "valor_real_eur": 8000000,
-    "valor_predicho_eur": 4655000
+    "valor_predicho_eur": 3541000
   },
   {
     "jugador": "Urko Izeta",
@@ -137,7 +137,7 @@
     "fecha": "2026-06-05",
     "partidos_365": 16,
     "valor_real_eur": 1400000,
-    "valor_predicho_eur": 1756000
+    "valor_predicho_eur": 1521000
   },
   {
     "jugador": "Habib Diarra",
@@ -147,7 +147,7 @@
     "fecha": "2026-06-03",
     "partidos_365": 26,
     "valor_real_eur": 35000000,
-    "valor_predicho_eur": 16300000
+    "valor_predicho_eur": 13081000
   },
   {
     "jugador": "Ben White",
@@ -157,7 +157,7 @@
     "fecha": "2026-06-03",
     "partidos_365": 30,
     "valor_real_eur": 30000000,
-    "valor_predicho_eur": 6784000
+    "valor_predicho_eur": 6595000
   },
   {
     "jugador": "Christantus Uche",
@@ -167,7 +167,7 @@
     "fecha": "2026-06-03",
     "partidos_365": 21,
     "valor_real_eur": 12000000,
-    "valor_predicho_eur": 5793000
+    "valor_predicho_eur": 4915000
   },
   {
     "jugador": "Samuel Iling-Junior",
@@ -177,7 +177,7 @@
     "fecha": "2026-05-29",
     "partidos_365": 5,
     "valor_real_eur": 6500000,
-    "valor_predicho_eur": 2342000
+    "valor_predicho_eur": 2472000
   },
   {
     "jugador": "Sam Beukema",
@@ -187,7 +187,7 @@
     "fecha": "2026-05-29",
     "partidos_365": 32,
     "valor_real_eur": 22000000,
-    "valor_predicho_eur": 15378000
+    "valor_predicho_eur": 12026000
   },
   {
     "jugador": "Elia Caprile",
@@ -197,7 +197,7 @@
     "fecha": "2026-05-29",
     "partidos_365": 40,
     "valor_real_eur": 15000000,
-    "valor_predicho_eur": 16176000
+    "valor_predicho_eur": 14956000
   },
   {
     "jugador": "Benja Domínguez",
@@ -207,7 +207,7 @@
     "fecha": "2026-05-29",
     "partidos_365": 20,
     "valor_real_eur": 9000000,
-    "valor_predicho_eur": 5252000
+    "valor_predicho_eur": 8720000
   },
   {
     "jugador": "Jacob Ondrejka",
@@ -217,6 +217,6 @@
     "fecha": "2026-05-29",
     "partidos_365": 17,
     "valor_real_eur": 5500000,
-    "valor_predicho_eur": 8169000
+    "valor_predicho_eur": 6672000
   }
 ]

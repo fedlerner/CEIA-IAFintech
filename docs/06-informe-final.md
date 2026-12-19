@@ -19,7 +19,7 @@ La prueba de concepto tiene tres partes implementadas y probadas:
   verificadas con ejecución simbólica en Halmos, Slither sin hallazgos y tres rondas de revisión
   con un segundo modelo de lenguaje). Una versión está desplegada en la red de prueba Base
   Sepolia con un prototipo web.
-- **Valuación de jugadores con XGBoost:** baja el error absoluto medio un 41 % respecto de un
+- **Valuación de jugadores con XGBoost:** baja el error absoluto medio un 40 % respecto de un
   modelo de referencia, con explicabilidad por SHAP.
 
 El artículo 18ter del reglamento de transferencias de la FIFA prohíbe hoy este esquema en el
@@ -80,7 +80,7 @@ del precio real de venta y de una fórmula determinista, la misma en Python y en
 | 1. Marco regulatorio | [`01-marco-regulatorio.md`](01-marco-regulatorio.md) | Matriz de restricciones (FIFA, CNV, UIF). Se suma la deducción del art. 21bis del reglamento de FIFA de 2027. |
 | 2. Modelo económico | [`02-modelo-economico.md`](02-modelo-economico.md), `src/economics/` | La simulación reproduce el ejemplo base (US$ 1 → US$ 2 por token) y los cinco casos particulares. |
 | 3. Contratos | [`03-arquitectura.md`](03-arquitectura.md), `contracts/`, `adr/` | Tests de los tres casos del hito: campaña fallida, campaña exitosa y venta con distribución proporcional. Cinco ADR. |
-| 4. IA | [`04-ia.md`](04-ia.md), `notebooks/` | MAE de 1,97 M de euros contra 3,32 M de la referencia (−41 %). Con valor previo, 589 mil contra 686 mil de persistencia (−14 %). |
+| 4. IA | [`04-ia.md`](04-ia.md), `notebooks/` | MAE de 1,98 M de euros contra 3,32 M de la referencia (−40 %). Con partidos de ligas sudamericanas descargados de Transfermarkt, el error en la liga argentina baja un 20 %. Con valor previo, 578 mil contra 686 mil de persistencia (−16 %). |
 | 5. Riesgos | [`05-riesgos.md`](05-riesgos.md) | Sin hallazgos críticos abiertos. Slither: de 6 hallazgos a 0. Revisión manual: H-01 a H-03 corregidos. Gemini: 10 hallazgos y 3 regresiones, todos reproducidos con un test antes de corregirlos. Después, pausa de emergencia y propiedades probadas con Halmos (5.2.3 y 5.7). |
 | Demo | `contracts/script/DeployDemo.s.sol`, `web/` | Despliegue en Base Sepolia, con el código verificado en Basescan y Sourcify (direcciones en `contracts/deployments/84532.json`). Los seis contratos y la configuración de roles usaron 5,58 M de gas y costaron 0,000028 ETH de prueba. La campaña de la demo tiene un objetivo de 100.000 tUSD, un mínimo de 30.000 y cierra el 1 de enero de 2027 a las 23:32 (hora de Argentina). |
 
@@ -130,9 +130,11 @@ natural.
 2. Los contratos mínimos alcanzan para el ciclo completo (campaña, emisión, venta y
    liquidación) con cuatro contratos chicos. La seguridad no vino del tamaño, sino de los tests que
    reproducen cada hallazgo de la auditoría.
-3. La valuación con IA funciona bien en las ligas europeas y mal en las sudamericanas, por
-   falta de datos de partidos. Para un club argentino, que sería el caso de uso natural, haría
-   falta una fuente local.
+3. La valuación con IA depende de tener partidos de la liga. El dataset público no traía ninguno de
+   las ligas sudamericanas; al sumarlos con una descarga propia de Transfermarkt, el error bajó un 20 %
+   en la liga argentina, un 15 % en la brasileña y un 16 % en la colombiana. Para un club argentino,
+   que sería el caso de uso natural, una versión productiva necesitaría esos datos de una fuente
+   licenciada.
 4. La IA sirve como referencia y como alerta, no como fuente de precio. Que la liquidación sea
    determinista es lo que permite usar modelos con 50 % de error relativo mediano sin poner en
    riesgo el dinero de los inversores.
@@ -146,8 +148,9 @@ natural.
 - El oráculo del evento de venta es un punto de confianza centralizado (ADR 0003).
 - El mercado secundario, la billetera ERC-4337, la señal de sentimiento, el oráculo de
   referencia y la detección de manipulación quedaron en etapa de diseño.
-- El valor de Transfermarkt es una estimación de expertos, no un precio de transacción, y la
-  cobertura de partidos en el fútbol sudamericano es muy baja.
+- El valor de Transfermarkt es una estimación de expertos, no un precio de transacción. Los partidos
+  de las ligas sudamericanas salen de una descarga propia de Transfermarkt, válida solo para uso
+  académico.
 - No se confirmó que otras federaciones permitan el esquema.
 
 ## 6.8 Trabajo futuro
@@ -155,7 +158,7 @@ natural.
 - Implementar la detección de manipulación sobre transacciones sintéticas (wash trading y pump
   and dump) y validar la señal de sentimiento contra cambios de valuación.
 - Sumar a la valuación datos de contrato (años restantes), del club y de la selección, y una
-  fuente de partidos del fútbol argentino.
+  fuente licenciada de partidos del fútbol sudamericano.
 - Adaptar `SaleDistributor` a eventos de cobro múltiples, para tokenizar derechos de formación.
 - Verificación formal del reparto con Certora. Halmos ya prueba los controles de acceso, el
   reembolso único y el límite de la pausa, pero las propiedades del reparto (lo pagado nunca
