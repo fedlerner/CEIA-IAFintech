@@ -42,3 +42,27 @@ def test_precio_de_recompra_capitalizado():
 def test_recompra_con_anios_negativos():
     with pytest.raises(ValueError):
         make().buyback_price(-1)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"token_price": 0},
+    {"min_sale_price": -1},
+    {"buyback_annual_rate": "-0.01"},
+    {"approval_quorum": 1},
+    {"approval_quorum": "-0.1"},
+])
+def test_parametros_invalidos_se_rechazan(kwargs):
+    params = {"token_price": 1, "min_sale_price": 1_500_000, **kwargs}
+    with pytest.raises(ValueError):
+        InvestorProtections(**params)
+
+
+@pytest.mark.parametrize("votes, tokens", [(1, 0), (-1, 10), (11, 10)])
+def test_votacion_invalida_se_rechaza(votes, tokens):
+    with pytest.raises(ValueError):
+        make().sale_approved(1_000_000, votes_for=votes, tokens=tokens)
+
+
+def test_oferta_no_positiva_se_rechaza():
+    with pytest.raises(ValueError):
+        make().disclose_offer("Club Z", 0, date(2027, 1, 10))

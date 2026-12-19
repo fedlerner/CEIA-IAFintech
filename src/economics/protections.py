@@ -35,9 +35,19 @@ class InvestorProtections:
         self.min_sale_price = to_decimal(self.min_sale_price)
         self.buyback_annual_rate = to_decimal(self.buyback_annual_rate)
         self.approval_quorum = to_decimal(self.approval_quorum)
+        if self.token_price <= 0:
+            raise ValueError("El precio del token debe ser positivo")
+        if self.min_sale_price < 0:
+            raise ValueError("El precio mínimo de venta no puede ser negativo")
+        if self.buyback_annual_rate < 0:
+            raise ValueError("La tasa de recompra no puede ser negativa")
+        if not (0 <= self.approval_quorum < 1):
+            raise ValueError("El quórum debe estar en [0, 1): se aprueba con más que esa fracción")
 
     def disclose_offer(self, bidder: str, amount: Number, received_on: date) -> Offer:
         offer = Offer(bidder, to_decimal(amount), received_on)
+        if offer.amount <= 0:
+            raise ValueError("La oferta debe ser positiva")
         self.offers.append(offer)
         return offer
 
@@ -55,7 +65,12 @@ class InvestorProtections:
         """Aprueba la venta si no requiere votación o si se alcanza el quórum de tokens."""
         if not self.sale_requires_approval(sale_price):
             return True
-        return to_decimal(votes_for) / to_decimal(tokens) > self.approval_quorum
+        votes, total = to_decimal(votes_for), to_decimal(tokens)
+        if total <= 0:
+            raise ValueError("La cantidad de tokens debe ser positiva")
+        if not (0 <= votes <= total):
+            raise ValueError("Los votos a favor deben estar entre 0 y la cantidad de tokens")
+        return votes / total > self.approval_quorum
 
     def buyback_price(self, years_held: Number) -> Decimal:
         """Precio de recompra por token: el de emisión capitalizado a la tasa anual pactada."""
