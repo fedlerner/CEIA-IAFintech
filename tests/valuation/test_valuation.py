@@ -54,6 +54,17 @@ def test_features_sin_fuga_y_con_ventanas(raw):
     assert row["log_value"] == pytest.approx(np.log(3_000_000))
 
 
+def test_liga_sin_partidos_registrados_queda_sin_datos(raw):
+    # Jugador 2 valuado en una liga sin ningún partido en el dataset: rendimiento NaN, no 0.
+    raw.valuations.loc[2, "player_club_domestic_competition_id"] = "BRA1"
+    df = features.build(raw, min_date="2015-01-01").set_index(["player_id", "date"])
+    row = df.loc[(2, pd.Timestamp("2021-01-01"))]
+    assert not row["league_covered"]
+    assert all(np.isnan(row[c]) for c in features.PERFORMANCE)
+    assert row["age"] == pytest.approx(31, abs=0.01)
+    assert df.loc[(1, pd.Timestamp("2021-01-01")), "league_covered"]
+
+
 def test_primera_valuacion_no_tiene_valor_previo(raw):
     df = features.build(raw, min_date="2015-01-01").set_index(["player_id", "date"])
     assert np.isnan(df.loc[(2, pd.Timestamp("2021-01-01")), "log_prev_value"])

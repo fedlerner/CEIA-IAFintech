@@ -26,7 +26,7 @@ ruta en [`Hoja_de_Ruta-CrowdFunding_tokenizado_jugadores.pdf`](Hoja_de_Ruta-Crow
 | 1. Marco regulatorio y estado del arte | [`docs/01-marco-regulatorio.md`](docs/01-marco-regulatorio.md) | Matriz de restricciones (FIFA, CNV, UIF) y alternativas |
 | 2. Modelo económico y simulación | [`docs/02-modelo-economico.md`](docs/02-modelo-economico.md) | Simulación con 37 tests |
 | 3. Arquitectura y contratos inteligentes | [`docs/03-arquitectura.md`](docs/03-arquitectura.md), [`docs/adr/`](docs/adr/) | 4 contratos y una pausa de emergencia, 60 tests, Halmos, 5 ADR |
-| 4. Componentes de IA | [`docs/04-ia.md`](docs/04-ia.md) | XGBoost: MAE −41 % frente a la referencia |
+| 4. Componentes de IA | [`docs/04-ia.md`](docs/04-ia.md) | XGBoost: MAE −40 % frente a la referencia (−20 % en la liga argentina con partidos locales) |
 | 5. Seguridad, riesgos y gobernanza | [`docs/05-riesgos.md`](docs/05-riesgos.md) | Slither sin hallazgos; auditoría sin críticos abiertos |
 | 6. Integración y entrega | [`docs/06-informe-final.md`](docs/06-informe-final.md) | Informe final |
 

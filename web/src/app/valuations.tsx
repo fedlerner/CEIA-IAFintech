@@ -5,7 +5,7 @@ import { eur } from "@/lib/format";
 
 type Row = {
   jugador: string; liga: string; posicion: string; edad: number; fecha: string;
-  partidos_365: number; valor_real_eur: number; valor_predicho_eur: number;
+  partidos_365: number | null; valor_real_eur: number; valor_predicho_eur: number;
 };
 
 const LIGAS: Record<string, string> = {
@@ -44,7 +44,7 @@ export function Valuations() {
                   <td>{r.jugador}</td>
                   <td>{LIGAS[r.liga] ?? r.liga}</td>
                   <td className="num">{r.edad.toFixed(0)}</td>
-                  <td className="num">{r.partidos_365}</td>
+                  <td className="num">{r.partidos_365 ?? "s/d"}</td>
                   <td className="num">{eur(r.valor_real_eur)}</td>
                   <td className="num">{eur(r.valor_predicho_eur)}</td>
                   <td className={`num ${Math.abs(err) > 0.5 ? "bad" : Math.abs(err) > 0.25 ? "warn" : "ok"}`}>
@@ -57,9 +57,10 @@ export function Valuations() {
         </table>
       </div>
       <p className="muted small">
-        En el fútbol sudamericano el dataset casi no registra partidos (0 en los últimos 12 meses),
-        así que el modelo se apoya solo en el perfil del jugador y subestima. Es la principal
-        limitación señalada en el informe.
+        Los partidos de las ligas sudamericanas se descargaron de Transfermarkt para uso académico,
+        porque el dataset público no los incluye. Con ellos el error baja un 20 % en la liga
+        argentina, pero el modelo todavía tiende a subestimar a estos jugadores: es la liga con el
+        error relativo más alto.
       </p>
     </section>
   );
