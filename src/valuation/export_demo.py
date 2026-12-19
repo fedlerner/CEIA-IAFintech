@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import xgboost as xgb
 
 from valuation import data, features, models
@@ -48,7 +49,7 @@ def run(data_dir: Path, model_path: Path, out: Path) -> list[dict]:
                 "posicion": str(r["position"]),
                 "edad": round(float(r["age"]), 1),
                 "fecha": r["date"].strftime("%Y-%m-%d"),
-                "partidos_365": int(r["games_365"]),
+                "partidos_365": None if pd.isna(r["games_365"]) else int(r["games_365"]),
                 "valor_real_eur": int(r["market_value_in_eur"]),
                 "valor_predicho_eur": int(round(p, -3)),
             })

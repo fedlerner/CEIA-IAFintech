@@ -5,7 +5,7 @@ import { eur } from "@/lib/format";
 
 type Row = {
   jugador: string; liga: string; posicion: string; edad: number; fecha: string;
-  partidos_365: number; valor_real_eur: number; valor_predicho_eur: number;
+  partidos_365: number | null; valor_real_eur: number; valor_predicho_eur: number;
 };
 
 const LIGAS: Record<string, string> = {
@@ -44,7 +44,7 @@ export function Valuations() {
                   <td>{r.jugador}</td>
                   <td>{LIGAS[r.liga] ?? r.liga}</td>
                   <td className="num">{r.edad.toFixed(0)}</td>
-                  <td className="num">{r.partidos_365}</td>
+                  <td className="num">{r.partidos_365 ?? "s/d"}</td>
                   <td className="num">{eur(r.valor_real_eur)}</td>
                   <td className="num">{eur(r.valor_predicho_eur)}</td>
                   <td className={`num ${Math.abs(err) > 0.5 ? "bad" : Math.abs(err) > 0.25 ? "warn" : "ok"}`}>
