@@ -2887,4 +2887,16 @@ export const deployments: Record<number, {
   chainId: number; admin: `0x${string}`; stablecoin: `0x${string}`; kyc: `0x${string}`;
   token: `0x${string}`; escrow: `0x${string}`; distributor: `0x${string}`;
   faucet: `0x${string}`; deadline: number;
-}> = {};
+}> = {
+  "84532": {
+    "admin": "0xfF5aBC1180a0CEEBc4b7f71F85C31AbB3B3007F5",
+    "chainId": 84532,
+    "deadline": 1797900629,
+    "distributor": "0xAB701F3e403E56B6A77d3B154423585b7f9Db17B",
+    "escrow": "0x6784E71481418d73Eaa6CbD0287418b880EF03Fa",
+    "faucet": "0x9607dCB05EBe474a7cEF68991585DBbdc388d013",
+    "kyc": "0xec561eA48FAb7A470B684691d14BA88426D7e686",
+    "stablecoin": "0x9A6E0D025CcdcaA02EBd545707fECC26D873b833",
+    "token": "0x46B05c8a10FA2D3b16D8bc77939E431c6c1E0f36"
+  }
+};
