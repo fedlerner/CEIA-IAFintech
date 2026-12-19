@@ -951,6 +951,19 @@ export const abis = {
     },
     {
       "type": "function",
+      "name": "GUARDIAN_ROLE",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
       "name": "MINTER_ROLE",
       "inputs": [],
       "outputs": [
@@ -1659,6 +1672,32 @@ export const abis = {
     },
     {
       "type": "function",
+      "name": "PAUSE_COOLDOWN",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint64",
+          "internalType": "uint64"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "PAUSE_DURATION",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint64",
+          "internalType": "uint64"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
       "name": "claimTokens",
       "inputs": [],
       "outputs": [],
@@ -1756,6 +1795,19 @@ export const abis = {
     },
     {
       "type": "function",
+      "name": "isPaused",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "bool",
+          "internalType": "bool"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
       "name": "kyc",
       "inputs": [],
       "outputs": [
@@ -1776,6 +1828,26 @@ export const abis = {
           "name": "",
           "type": "uint256",
           "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "pause",
+      "inputs": [],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "pausedUntil",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint64",
+          "internalType": "uint64"
         }
       ],
       "stateMutability": "view"
@@ -1925,6 +1997,13 @@ export const abis = {
     },
     {
       "type": "function",
+      "name": "unpause",
+      "inputs": [],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
       "name": "withdrawProceeds",
       "inputs": [
         {
@@ -1970,6 +2049,38 @@ export const abis = {
           "type": "uint256",
           "indexed": false,
           "internalType": "uint256"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "EmergencyPauseLifted",
+      "inputs": [
+        {
+          "name": "guardian",
+          "type": "address",
+          "indexed": true,
+          "internalType": "address"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "EmergencyPauseSet",
+      "inputs": [
+        {
+          "name": "guardian",
+          "type": "address",
+          "indexed": true,
+          "internalType": "address"
+        },
+        {
+          "name": "until",
+          "type": "uint64",
+          "indexed": false,
+          "internalType": "uint64"
         }
       ],
       "anonymous": false
@@ -2072,6 +2183,11 @@ export const abis = {
     },
     {
       "type": "error",
+      "name": "EmergencyPaused",
+      "inputs": []
+    },
+    {
+      "type": "error",
       "name": "InvalidParams",
       "inputs": []
     },
@@ -2083,6 +2199,11 @@ export const abis = {
     {
       "type": "error",
       "name": "NotOpen",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "NotPaused",
       "inputs": []
     },
     {
@@ -2104,6 +2225,16 @@ export const abis = {
     {
       "type": "error",
       "name": "OnlyClub",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "OnlyGuardian",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "PauseCooldown",
       "inputs": []
     },
     {
@@ -2194,6 +2325,32 @@ export const abis = {
           "name": "",
           "type": "bytes32",
           "internalType": "bytes32"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "PAUSE_COOLDOWN",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint64",
+          "internalType": "uint64"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "PAUSE_DURATION",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint64",
+          "internalType": "uint64"
         }
       ],
       "stateMutability": "view"
@@ -2333,6 +2490,19 @@ export const abis = {
     },
     {
       "type": "function",
+      "name": "isPaused",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "bool",
+          "internalType": "bool"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
       "name": "kyc",
       "inputs": [],
       "outputs": [
@@ -2340,6 +2510,26 @@ export const abis = {
           "name": "",
           "type": "address",
           "internalType": "contract KYCRegistry"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "pause",
+      "inputs": [],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "pausedUntil",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint64",
+          "internalType": "uint64"
         }
       ],
       "stateMutability": "view"
@@ -2510,6 +2700,13 @@ export const abis = {
     },
     {
       "type": "function",
+      "name": "unpause",
+      "inputs": [],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
       "name": "valuePerTokenWad",
       "inputs": [],
       "outputs": [
@@ -2520,6 +2717,38 @@ export const abis = {
         }
       ],
       "stateMutability": "view"
+    },
+    {
+      "type": "event",
+      "name": "EmergencyPauseLifted",
+      "inputs": [
+        {
+          "name": "guardian",
+          "type": "address",
+          "indexed": true,
+          "internalType": "address"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "EmergencyPauseSet",
+      "inputs": [
+        {
+          "name": "guardian",
+          "type": "address",
+          "indexed": true,
+          "internalType": "address"
+        },
+        {
+          "name": "until",
+          "type": "uint64",
+          "indexed": false,
+          "internalType": "uint64"
+        }
+      ],
+      "anonymous": false
     },
     {
       "type": "event",
@@ -2708,6 +2937,11 @@ export const abis = {
     },
     {
       "type": "error",
+      "name": "EmergencyPaused",
+      "inputs": []
+    },
+    {
+      "type": "error",
       "name": "InvalidSale",
       "inputs": []
     },
@@ -2719,6 +2953,11 @@ export const abis = {
     {
       "type": "error",
       "name": "NotDeposited",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "NotPaused",
       "inputs": []
     },
     {
@@ -2740,6 +2979,16 @@ export const abis = {
     {
       "type": "error",
       "name": "NothingToRedeem",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "OnlyGuardian",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "PauseCooldown",
       "inputs": []
     },
     {

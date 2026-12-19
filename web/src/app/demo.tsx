@@ -67,6 +67,10 @@ export function Demo() {
       { ...s!, functionName: "deductions" },
       { ...s!, functionName: "holdersAmount" },
       { ...s!, functionName: "supplyAtSale" },
+      { ...e!, functionName: "isPaused" },
+      { ...e!, functionName: "pausedUntil" },
+      { ...s!, functionName: "isPaused" },
+      { ...s!, functionName: "pausedUntil" },
     ] : [],
   });
 
@@ -82,10 +86,11 @@ export function Demo() {
   const r = (reads.data ?? []) as unknown[];
   const [raised, target, minRaise, deadline, status, myContribution, myOwed, withdrawn, alphaBps,
     myTokens, playerName, myUsd, allowance, onboarded, verified, saleReported, deposited,
-    salePrice, deductions, holdersAmount, supplyAtSale] = r as [
+    salePrice, deductions, holdersAmount, supplyAtSale, escrowPaused, escrowPausedUntil,
+    distPaused, distPausedUntil] = r as [
       bigint, bigint, bigint, bigint, number, bigint, bigint, boolean, number,
       bigint, string, bigint, bigint, boolean, boolean, boolean, boolean,
-      bigint, bigint, bigint, bigint];
+      bigint, bigint, bigint, bigint, boolean, bigint, boolean, bigint];
   const loaded = r.length > 0;
   const now = BigInt(Math.floor(Date.now() / 1000));
   const isAdmin = isConnected && address?.toLowerCase() === d.admin.toLowerCase();
@@ -114,6 +119,7 @@ export function Demo() {
   }
 
   const w = write.mutateAsync;
+  const until = (t: bigint) => new Date(Number(t) * 1000).toLocaleString("es-AR");
   const pct = loaded && target > 0n ? Number((raised * 10_000n) / target) / 100 : 0;
   const minPct = loaded && target > 0n ? Number((minRaise * 10_000n) / target) / 100 : 0;
 
@@ -128,7 +134,7 @@ export function Demo() {
             </button>
           ) : (
             <span className="small">
-              {shortAddr(address)} {isAdmin && <span className="pill warn">club y oráculo</span>}{" "}
+              {shortAddr(address)} {isAdmin && <span className="pill warn">club, oráculo y guardián</span>}{" "}
               <button className="secondary" onClick={() => disconnect.mutate()}>Desconectar</button>
             </span>
           )}
@@ -152,6 +158,14 @@ export function Demo() {
       </div>
       <div className="bar"><div style={{ width: `${Math.min(pct, 100)}%` }} /><span className="min" style={{ left: `${minPct}%` }} /></div>
       <div className="muted small">{pct.toFixed(1)} % del objetivo. La línea marca el mínimo: si no se llega, se devuelven los aportes.</div>
+      {loaded && (escrowPaused || distPaused) && (
+        <div className="notice small" style={{ marginTop: 10 }}>
+          <strong className="warn">Pausa de emergencia.</strong>{" "}
+          {escrowPaused && <>Los aportes están suspendidos hasta el {until(escrowPausedUntil)}. </>}
+          {distPaused && <>El informe de venta está suspendido hasta el {until(distPausedUntil)}. </>}
+          Los retiros, reclamos, devoluciones y cobros siguen funcionando.
+        </div>
+      )}
 
       {isConnected && !wrongChain && loaded && (
         <>
@@ -176,7 +190,7 @@ export function Demo() {
             <input value={amount} onChange={(x) => setAmount(x.target.value)} aria-label="Monto en tUSD" />
             <span className="small muted">tUSD</span>
             <button
-              disabled={busy || status !== 0 || !verified || !parseUsd(amount)}
+              disabled={busy || status !== 0 || escrowPaused || !verified || !parseUsd(amount)}
               onClick={() => {
                 const v = parseUsd(amount)!;
                 const steps: (() => Promise<`0x${string}`>)[] = [];
@@ -225,6 +239,16 @@ export function Demo() {
           {isAdmin && (
             <div className="card" style={{ marginTop: 20 }}>
               <h2>Panel del club y del oráculo</h2>
+              <div className="muted small">
+                Pausa de emergencia: suspende aportes o el informe de venta por 3 días como máximo
+                (con 1 día de espera entre pausas). Nunca bloquea retiros.
+              </div>
+              <div className="row">
+                <button className="secondary" disabled={busy || escrowPaused} onClick={() => run("Pausa de la campaña", [() => w({ ...e!, functionName: "pause" })])}>Pausar campaña</button>
+                <button className="secondary" disabled={busy || !escrowPaused} onClick={() => run("Reanudación de la campaña", [() => w({ ...e!, functionName: "unpause" })])}>Reanudar campaña</button>
+                <button className="secondary" disabled={busy || distPaused} onClick={() => run("Pausa del informe de venta", [() => w({ ...s!, functionName: "pause" })])}>Pausar informe de venta</button>
+                <button className="secondary" disabled={busy || !distPaused} onClick={() => run("Reanudación del informe de venta", [() => w({ ...s!, functionName: "unpause" })])}>Reanudar informe de venta</button>
+              </div>
               <div className="row">
                 <button disabled={busy || status !== 1 || withdrawn} onClick={() => run("Retiro de lo recaudado", [() => w({ ...e!, functionName: "withdrawProceeds", args: [d.admin] })])}>Retirar lo recaudado</button>
               </div>
@@ -232,7 +256,7 @@ export function Demo() {
                 <span className="small">P</span><input value={price} onChange={(x) => setPrice(x.target.value)} />
                 <span className="small">D</span><input value={ded} onChange={(x) => setDed(x.target.value)} />
                 <button
-                  disabled={busy || status !== 1 || saleReported || !parseUsd(price)}
+                  disabled={busy || status !== 1 || saleReported || distPaused || !parseUsd(price)}
                   onClick={() => run("Informe de venta", [() => w({ ...s!, functionName: "reportSale", args: [parseUsd(price)!, parseUsd(ded) ?? 0n] })])}
                 >Informar venta</button>
               </div>
