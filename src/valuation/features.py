@@ -59,8 +59,13 @@ def _stats_as_of(rows: pd.DataFrame, cum: pd.DataFrame, offset_days: int) -> pd.
     return merged.set_index("row_id")[cols + ["last_game"]]
 
 
-def league_covered(rows: pd.DataFrame, appearances: pd.DataFrame, window_days: int = 365) -> pd.Series:
-    """True si la liga de la fila tiene partidos registrados en los `window_days` previos."""
+def league_covered(rows: pd.DataFrame, appearances: pd.DataFrame, window_days: int = 365,
+                   extra_coverage: dict | None = None) -> pd.Series:
+    """True si la liga de la fila tiene partidos registrados en los `window_days` previos.
+
+    `extra_coverage` marca ligas completadas por otra fuente (liga -> (desde, hasta)): sus
+    partidos llegan con otros códigos de competición, así que se cubren por rango de fechas.
+    """
     by_league = {k: np.sort(g.to_numpy()) for k, g in appearances.groupby("competition_id")["date"]}
     covered = pd.Series(False, index=rows.index)
     leagues = rows["league"].astype(str)
@@ -72,6 +77,10 @@ def league_covered(rows: pd.DataFrame, appearances: pd.DataFrame, window_days: i
         lo = np.searchsorted(dates, d - np.timedelta64(window_days, "D"), side="left")
         hi = np.searchsorted(dates, d, side="left")  # estrictamente antes de la fecha
         covered.loc[idx] = hi > lo
+    for league, (start, end) in (extra_coverage or {}).items():
+        mask = (leagues == league) & (rows["date"] > start + pd.Timedelta(days=window_days // 2)) \
+            & (rows["date"] <= end + pd.Timedelta(days=window_days // 2))
+        covered |= mask
     return covered
 
 
@@ -111,7 +120,7 @@ def build(raw: RawData, min_date: str = "2014-07-01", min_value: float = 10_000)
     stats["minutes_share_365"] = (stats["minutes_365"] / (games * 90)).fillna(0)
     df = df.join(stats, on="row_id")
     df["days_since_last_game"] = (df["date"] - df["row_id"].map(now["last_game"])).dt.days
-    df["league_covered"] = league_covered(df, raw.appearances)
+    df["league_covered"] = league_covered(df, raw.appearances, extra_coverage=raw.extra_coverage)
     df.loc[~df["league_covered"], PERFORMANCE] = np.nan
 
     df["log_prev_value"] = np.log(df["prev_value"])

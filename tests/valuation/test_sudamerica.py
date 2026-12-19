@@ -1,0 +1,71 @@
+import csv
+import gzip
+import json
+
+import pandas as pd
+import pytest
+
+from valuation import data, features, scrape_sudamerica
+
+
+def _perf(game_id, date, comp, minutes, goals=0, state="played"):
+    return {
+        "gameInformation": {"gameId": game_id, "competitionId": comp, "seasonId": 2025,
+                            "date": {"dateTimeUTC": date}},
+        "clubsInformation": {"club": {"clubId": 189}, "opponent": {"clubId": 1418}},
+        "statistics": {
+            "generalStatistics": {"participationState": state},
+            "playingTimeStatistics": {"playedMinutes": minutes},
+            "goalStatistics": {"goalsScoredTotal": goals, "assists": None},
+            "cardStatistics": {"yellowCardNet": 1},
+        },
+    }
+
+
+@pytest.fixture
+def raw_dir(tmp_path):
+    def write(name, rows):
+        with gzip.open(tmp_path / f"{name}.csv.gz", "wt", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+
+    write("players", [{"player_id": 7, "name": "X", "date_of_birth": "2000-01-01",
+                       "position": "Midfield", "sub_position": "Central Midfield", "foot": "right",
+                       "height_in_cm": 175, "country_of_citizenship": "Argentina"}])
+    write("player_valuations", [
+        {"player_id": 7, "date": "2026-03-05", "market_value_in_eur": 5_000_000,
+         "player_club_domestic_competition_id": "ARG1"},
+    ])
+    write("appearances", [{"player_id": 7, "date": "2025-08-01", "competition_id": "CL",
+                           "goals": 0, "assists": 0, "minutes_played": 90, "yellow_cards": 0,
+                           "red_cards": 0}])
+    cache = tmp_path / "tm_partidos"
+    cache.mkdir()
+    payload = {"success": True, "data": {"performance": [
+        _perf(1, "2025-02-01T20:00:00Z", "AR1N", 90, goals=1),
+        _perf(2, "2025-08-01T23:30:00Z", "AR1N", 90),  # mismo día que el de CL: no se duplica
+        _perf(3, "2026-03-01T22:00:00Z", "A1P2", 45),
+        _perf(4, "2026-03-08T22:00:00Z", "A1P2", 0, state="notInSquad"),
+    ]}}
+    (cache / "7.json").write_text(json.dumps(payload))
+    return tmp_path
+
+
+def test_convertir_y_cargar(raw_dir):
+    n = scrape_sudamerica.convert(raw_dir / "tm_partidos", raw_dir / "appearances_sudamerica.csv.gz")
+    assert n == 3  # el partido sin participación no cuenta
+    raw = data.load(raw_dir)
+    assert len(raw.appearances) == 3  # 1 original + 2 nuevos (el del 2025-08-01 ya estaba)
+    assert set(raw.extra_coverage) == set(data.SUDAMERICA_LEAGUES)
+    row = features.build(raw, min_date="2015-01-01").iloc[0]
+    assert row["league_covered"]
+    assert row["games_365"] == 2  # 2025-08-01 (CL) y 2026-03-01
+    assert row["minutes_365"] == 135
+
+
+def test_sin_archivo_sudamerica_la_liga_queda_sin_datos(raw_dir):
+    raw = data.load(raw_dir)
+    row = features.build(raw, min_date="2015-01-01").iloc[0]
+    assert not row["league_covered"]
+    assert pd.isna(row["games_365"])
