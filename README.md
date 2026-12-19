@@ -104,7 +104,8 @@ Conviene usar una cuenta nueva: los fondos no tienen valor.
 
 - Si la campaña no llegó al mínimo, cualquiera la cierra con **Cerrar campaña** y cada inversor
   usa **Recuperar mi aporte**.
-- Si llegó, cada inversor usa **Reclamar tokens**. El informe de la venta y el depósito los hace la
+- Si llegó, alguien la cierra con **Cerrar campaña** (el estado pasa a "Exitosa") y después cada
+  inversor usa **Reclamar tokens**. El informe de la venta y el depósito los hace la
   cuenta del club (el panel de roles solo aparece con esa cuenta) y después cada tenedor usa
   **Cobrar**.
 

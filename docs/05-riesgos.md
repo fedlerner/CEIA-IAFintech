@@ -242,8 +242,9 @@ simplificaciones no son parte del diseño de producción:
 ilimitado (`approve` por el máximo de `uint256`) para no repetirlo en cada aporte. Es una
 práctica común, pero si la custodia tuviera una falla, un atacante podría tomar todo el saldo de
 tUSD de quien la autorizó, no solo lo que quiso aportar. Ahora la web pide el permiso por el monto
-exacto que la custodia va a tomar (el aporte, o lo que falta para el objetivo si es menor) y
-avisa si el monto supera el saldo antes de mandar una transacción que revertiría.
+exacto que la custodia va a tomar (el aporte, o lo que falta para el objetivo si es menor), y
+reemplaza cualquier permiso anterior distinto, incluido uno ilimitado. También avisa si el monto
+supera el saldo antes de mandar una transacción que revertiría.
 
 **Cuentas inteligentes.** La prueba de la demo se hizo con una cuenta inteligente de MetaMask
 (EIP-7702), que manda las operaciones a través de un contrato de delegaciones. Los contratos

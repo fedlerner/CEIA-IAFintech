@@ -220,8 +220,9 @@ export function Demo() {
                 const v = toDebit!;
                 const steps: (() => Promise<`0x${string}`>)[] = [];
                 // Permiso por el monto exacto, no ilimitado: si la custodia tuviera una falla,
-                // no podría tomar más de lo que el inversor decidió aportar.
-                if (allowance < v) steps.push(() => w({ ...u!, functionName: "approve", args: [d.escrow, v] }));
+                // no podría tomar más de lo que el inversor decidió aportar. Si quedó un permiso
+                // distinto (por ejemplo, uno ilimitado de la versión anterior), se reemplaza.
+                if (allowance !== v) steps.push(() => w({ ...u!, functionName: "approve", args: [d.escrow, v] }));
                 steps.push(() => w({ ...e!, functionName: "contribute", args: [v] }));
                 run("Aporte", steps);
               }}
