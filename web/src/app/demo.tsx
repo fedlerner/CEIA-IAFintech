@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isAddress, keccak256, maxUint256, toHex, zeroAddress, type Address } from "viem";
+import { isAddress, keccak256, toHex, zeroAddress, type Address } from "viem";
 import {
   useConnect, useConnection, useConnectors, useDisconnect, usePublicClient,
   useReadContracts, useSwitchChain, useWriteContract,
@@ -108,6 +108,11 @@ export function Demo() {
   // El contrato rechaza aportes vencido el plazo o completo el objetivo, aunque nadie haya
   // llamado todavía a finalize(): se deshabilita el botón para no mandar una transacción que revierte.
   const acceptsContributions = loaded && status === 0 && now < deadline && raised < target;
+  const contributeValue = parseUsd(amount);
+  const remaining = loaded && target > raised ? target - raised : 0n;
+  // La custodia toma como mucho lo que falta para el objetivo: el saldo se compara con eso.
+  const toDebit = contributeValue === null ? null : contributeValue < remaining ? contributeValue : remaining;
+  const overBalance = loaded && toDebit !== null && toDebit > myUsd;
   const myPayout = loaded && supplyAtSale > 0n ? ((myTokens + myOwed) * holdersAmount) / supplyAtSale : 0n;
   const explorer = DEMO_CHAIN.blockExplorers?.default.url;
   const sendTokens = parseAmount(sendAmt, TOKEN_DECIMALS);
@@ -210,16 +215,22 @@ export function Demo() {
             <input value={amount} onChange={(x) => setAmount(x.target.value)} aria-label="Monto en tUSD" />
             <span className="small muted">tUSD</span>
             <button
-              disabled={busy || !acceptsContributions || escrowPaused || !verified || !parseUsd(amount)}
+              disabled={busy || !acceptsContributions || escrowPaused || !verified || !toDebit || overBalance}
               onClick={() => {
-                const v = parseUsd(amount)!;
+                const v = toDebit!;
                 const steps: (() => Promise<`0x${string}`>)[] = [];
-                if (allowance < v) steps.push(() => w({ ...u!, functionName: "approve", args: [d.escrow, maxUint256] }));
+                // Permiso por el monto exacto, no ilimitado: si la custodia tuviera una falla,
+                // no podría tomar más de lo que el inversor decidió aportar.
+                if (allowance < v) steps.push(() => w({ ...u!, functionName: "approve", args: [d.escrow, v] }));
                 steps.push(() => w({ ...e!, functionName: "contribute", args: [v] }));
                 run("Aporte", steps);
               }}
             >Aportar</button>
           </div>
+          {overBalance && <div className="small bad">El monto supera tu saldo de tUSD.</div>}
+          {contributeValue !== null && remaining > 0n && contributeValue > remaining && (
+            <div className="muted small">Solo faltan {usd(remaining)} tUSD para el objetivo: la custodia toma ese monto y no te debita el resto.</div>
+          )}
           {status === 0 && !acceptsContributions && (
             <div className="muted small">La campaña ya no recibe aportes (venció el plazo o se llegó al objetivo). Falta cerrarla en el paso 3.</div>
           )}

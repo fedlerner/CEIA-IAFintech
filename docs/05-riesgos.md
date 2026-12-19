@@ -4,7 +4,8 @@
 > modelo de valuación de `src/valuation/` y la operación de la plataforma. La versión final,
 > con la pausa de emergencia (5.7), se desplegó para la demo en Base Sepolia (red de prueba, chain id 84532; direcciones en
 > `contracts/deployments/84532.json`). La sección 5.7 agrega los controles que surgieron al
-> contrastar el trabajo con las clases 7 y 8 de la cursada.
+> contrastar el trabajo con las clases 7 y 8 de la cursada, y la 5.8 los riesgos propios de la
+> demo.
 
 ## 5.1 Modelo de amenazas
 
@@ -225,3 +226,27 @@ oráculo comprometido, la única defensa era el control operativo antes de firma
 Si la custodia queda pausada cerca del plazo, la campaña puede no llegar al mínimo y cerrar
 como fallida. Es aceptable: en ese caso cada inversor recupera su aporte completo.
 
+
+## 5.8 Riesgos propios de la demo en la red de prueba
+
+La demo de Base Sepolia simplifica la operación para que cualquiera pueda probarla. Esas
+simplificaciones no son parte del diseño de producción:
+
+| Simplificación de la demo | Riesgo | En producción |
+|---|---|---|
+| La canilla (`DemoFaucet`) verifica a cualquiera y le da 10.000 tUSD | Con diez cuentas alguien completa el objetivo, la campaña se puede cerrar antes del plazo y no deja lugar a otros inversores. En la red de prueba no hay fondos reales en juego. | El KYC lo hace un PSAV fuera de la cadena (5.6) y hay tope por aporte y por inversor (5.4, punto 4). |
+| Una sola cuenta es administrador, club, oráculo y guardián | Si esa clave se compromete, puede informar una venta falsa y congelar el token. | Multifirmas distintas para cada rol (5.4, puntos 2 y 8). |
+| El club se emite los tUSD que deposita | La stablecoin de prueba no tiene respaldo. | Stablecoin de un emisor regulado (5.4, punto 5). |
+
+**Permiso exacto en la web.** La primera versión del prototipo pedía al inversor un permiso
+ilimitado (`approve` por el máximo de `uint256`) para no repetirlo en cada aporte. Es una
+práctica común, pero si la custodia tuviera una falla, un atacante podría tomar todo el saldo de
+tUSD de quien la autorizó, no solo lo que quiso aportar. Ahora la web pide el permiso por el monto
+exacto que la custodia va a tomar (el aporte, o lo que falta para el objetivo si es menor) y
+avisa si el monto supera el saldo antes de mandar una transacción que revertiría.
+
+**Cuentas inteligentes.** La prueba de la demo se hizo con una cuenta inteligente de MetaMask
+(EIP-7702), que manda las operaciones a través de un contrato de delegaciones. Los contratos
+funcionaron sin cambios porque usan `msg.sender` y no exigen que el inversor sea una cuenta
+común (no usan `tx.origin` ni chequean que el llamador no tenga código). Es la condición que
+necesita la billetera ERC-4337 del diseño (fase 3).

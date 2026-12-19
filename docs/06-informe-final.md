@@ -146,6 +146,8 @@ natural.
 - Los contratos solo se desplegaron en una red de prueba (Base Sepolia) y no tuvieron una auditoría
   profesional.
 - El oráculo del evento de venta es un punto de confianza centralizado (ADR 0003).
+- La demo simplifica la operación para que cualquiera la pruebe: una canilla reemplaza al KYC y
+  una sola cuenta tiene todos los roles (5.8).
 - El mercado secundario, la billetera ERC-4337, la señal de sentimiento, el oráculo de
   referencia y la detección de manipulación quedaron en etapa de diseño.
 - El valor de Transfermarkt es una estimación de expertos, no un precio de transacción. Los partidos
