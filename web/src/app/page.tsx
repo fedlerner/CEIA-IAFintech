@@ -22,8 +22,8 @@ export default function Home() {
       <Simulator />
       <Valuations />
       <p className="muted small" style={{ marginTop: 32 }}>
-        Contratos: KYCRegistry, PlayerToken, CampaignEscrow y SaleDistributor (Solidity 0.8.39,
-        OpenZeppelin 5.4). La valuación usa XGBoost entrenado con datos públicos de Transfermarkt.
+        Contratos: KYCRegistry, PlayerToken, CampaignEscrow y SaleDistributor, con pausa de
+        emergencia (Solidity 0.8.39, OpenZeppelin 5.4). La valuación usa XGBoost entrenado con datos públicos de Transfermarkt.
       </p>
     </main>
   );

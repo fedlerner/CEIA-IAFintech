@@ -13,7 +13,7 @@ un mercado secundario.
 La prueba de concepto tiene tres partes implementadas y probadas:
 
 - **Simulación del modelo económico** en Python: campaña, liquidación, casos particulares y
-  protecciones al inversor (43 tests).
+  protecciones al inversor (37 tests).
 - **Contratos inteligentes** en Solidity: KYC, token por jugador, custodia de la campaña y
   distribución de la venta, con una pausa de emergencia acotada (60 tests de Foundry, propiedades
   verificadas con ejecución simbólica en Halmos, Slither sin hallazgos y tres rondas de revisión
@@ -82,7 +82,7 @@ del precio real de venta y de una fórmula determinista, la misma en Python y en
 | 3. Contratos | [`03-arquitectura.md`](03-arquitectura.md), `contracts/`, `adr/` | Tests de los tres casos del hito: campaña fallida, campaña exitosa y venta con distribución proporcional. Cinco ADR. |
 | 4. IA | [`04-ia.md`](04-ia.md), `notebooks/` | MAE de 1,97 M de euros contra 3,32 M de la referencia (−41 %). Con valor previo, 589 mil contra 686 mil de persistencia (−14 %). |
 | 5. Riesgos | [`05-riesgos.md`](05-riesgos.md) | Sin hallazgos críticos abiertos. Slither: de 6 hallazgos a 0. Revisión manual: H-01 a H-03 corregidos. Gemini: 10 hallazgos y 3 regresiones, todos reproducidos con un test antes de corregirlos. Después, pausa de emergencia y propiedades probadas con Halmos (5.2.3 y 5.7). |
-| Demo | `contracts/script/DeployDemo.s.sol`, `web/` | Despliegue en Base Sepolia, con el código verificado en Basescan y Sourcify (direcciones en `contracts/deployments/84532.json`). Los seis contratos y la configuración de roles usaron 5,58 M de gas y costaron 0,000033 ETH de prueba. |
+| Demo | `contracts/script/DeployDemo.s.sol`, `web/` | Despliegue en Base Sepolia, con el código verificado en Basescan y Sourcify (direcciones en `contracts/deployments/84532.json`). Los seis contratos y la configuración de roles usaron 5,58 M de gas y costaron 0,000028 ETH de prueba. La campaña de la demo tiene un objetivo de 100.000 tUSD, un mínimo de 30.000 y cierra el 1 de enero de 2027 a las 23:32 (hora de Argentina). |
 
 Lo que más aportó la revisión con un segundo modelo fueron dos errores de **diseño económico**
 que ni el análisis estático ni la primera revisión encontraron: los inversores cobraban todo α

@@ -105,6 +105,9 @@ export function Demo() {
   const isOracle = isConnected && loaded && isOracleRole;
   const roles = [isClub && "club", isOracle && "oráculo", isGuardian && "guardián"].filter(Boolean).join(", ");
   const canFinalize = loaded && status === 0 && (now >= deadline || raised >= target);
+  // El contrato rechaza aportes vencido el plazo o completo el objetivo, aunque nadie haya
+  // llamado todavía a finalize(): se deshabilita el botón para no mandar una transacción que revierte.
+  const acceptsContributions = loaded && status === 0 && now < deadline && raised < target;
   const myPayout = loaded && supplyAtSale > 0n ? ((myTokens + myOwed) * holdersAmount) / supplyAtSale : 0n;
   const explorer = DEMO_CHAIN.blockExplorers?.default.url;
   const sendTokens = parseAmount(sendAmt, TOKEN_DECIMALS);
@@ -207,7 +210,7 @@ export function Demo() {
             <input value={amount} onChange={(x) => setAmount(x.target.value)} aria-label="Monto en tUSD" />
             <span className="small muted">tUSD</span>
             <button
-              disabled={busy || status !== 0 || escrowPaused || !verified || !parseUsd(amount)}
+              disabled={busy || !acceptsContributions || escrowPaused || !verified || !parseUsd(amount)}
               onClick={() => {
                 const v = parseUsd(amount)!;
                 const steps: (() => Promise<`0x${string}`>)[] = [];
@@ -217,6 +220,9 @@ export function Demo() {
               }}
             >Aportar</button>
           </div>
+          {status === 0 && !acceptsContributions && (
+            <div className="muted small">La campaña ya no recibe aportes (venció el plazo o se llegó al objetivo). Falta cerrarla en el paso 3.</div>
+          )}
 
           <h2 style={{ marginTop: 20 }}>3. Cierre de la campaña</h2>
           <div className="muted small">Cualquiera puede cerrarla al vencer el plazo o al llegar al objetivo.</div>
