@@ -9,6 +9,7 @@ Los archivos se bajan a `data/raw/` con:
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -50,6 +51,25 @@ def _read(path: Path, name: str, usecols: list[str] | None = None) -> pd.DataFra
     )
 
 
+def complete_leagues(valuations: pd.DataFrame, extra: pd.DataFrame, since: str = "2014-07-01",
+                     min_share: float = 0.95) -> list[str]:
+    """Ligas cuya descarga está completa: al menos `min_share` de sus jugadores valuados tienen
+    partidos en el archivo. Una descarga parcial (`--limit`, `--leagues`) no marca la liga como
+    cubierta, para no tomar como "no jugó" a los jugadores que no se bajaron."""
+    got = set(extra["player_id"].unique())
+    out = []
+    for league in SUDAMERICA_LEAGUES:
+        sel = valuations[(valuations["player_club_domestic_competition_id"] == league)
+                         & (valuations["date"] >= since)]
+        target = set(sel["player_id"].unique())
+        if target and len(target & got) / len(target) >= min_share:
+            out.append(league)
+        elif target:
+            warnings.warn(f"Descarga de partidos incompleta para {league}: no se marca como cubierta.",
+                          stacklevel=2)
+    return out
+
+
 def load(path: Path | str = DEFAULT_DIR, include_sudamerica: bool = True) -> RawData:
     """Carga el dataset. Si existe `appearances_sudamerica.csv.gz` (ver scrape_sudamerica) y
     `include_sudamerica` es True, suma esos partidos y marca esas ligas como cubiertas."""
@@ -73,7 +93,7 @@ def load(path: Path | str = DEFAULT_DIR, include_sudamerica: bool = True) -> Raw
         extra = extra[~pd.MultiIndex.from_frame(extra[["player_id", "date"]]).isin(known)]
         appearances = pd.concat([appearances, extra], ignore_index=True)
         span = (extra["date"].min(), extra["date"].max())
-        extra_coverage = {league: span for league in SUDAMERICA_LEAGUES}
+        extra_coverage = {league: span for league in complete_leagues(valuations, extra)}
 
     try:
         competitions = _read(path, "competitions", ["competition_id", "name", "country_name"])

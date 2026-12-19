@@ -57,9 +57,10 @@ export function Valuations() {
         </table>
       </div>
       <p className="muted small">
-        En el fútbol sudamericano el dataset casi no registra partidos (0 en los últimos 12 meses),
-        así que el modelo se apoya solo en el perfil del jugador y subestima. Es la principal
-        limitación señalada en el informe.
+        Los partidos de las ligas sudamericanas se descargaron de Transfermarkt para uso académico,
+        porque el dataset público no los incluye. Con ellos el error baja un 20 % en la liga
+        argentina, pero el modelo todavía tiende a subestimar a estos jugadores: es la liga con el
+        error relativo más alto.
       </p>
     </section>
   );

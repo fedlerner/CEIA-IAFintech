@@ -57,11 +57,32 @@ def test_convertir_y_cargar(raw_dir):
     assert n == 3  # el partido sin participación no cuenta
     raw = data.load(raw_dir)
     assert len(raw.appearances) == 3  # 1 original + 2 nuevos (el del 2025-08-01 ya estaba)
-    assert set(raw.extra_coverage) == set(data.SUDAMERICA_LEAGUES)
+    assert set(raw.extra_coverage) == {"ARG1"}  # BRA1 y COL1 no tienen jugadores valuados
     row = features.build(raw, min_date="2015-01-01").iloc[0]
     assert row["league_covered"]
     assert row["games_365"] == 2  # 2025-08-01 (CL) y 2026-03-01
     assert row["minutes_365"] == 135
+
+
+def test_descarga_parcial_no_marca_cobertura(raw_dir):
+    scrape_sudamerica.convert(raw_dir / "tm_partidos", raw_dir / "appearances_sudamerica.csv.gz")
+    # Otro jugador valuado en BRA1 que no se descargó: la liga BRA1 queda incompleta.
+    vals = raw_dir / "player_valuations.csv.gz"
+    with gzip.open(vals, "at", newline="") as f:
+        f.write("8,2026-03-05,1000000,BRA1\n")
+    with pytest.warns(UserWarning, match="BRA1"):
+        raw = data.load(raw_dir)
+    assert "BRA1" not in raw.extra_coverage
+    assert "ARG1" in raw.extra_coverage
+
+
+def test_respuesta_sin_exito_no_se_guarda(tmp_path, monkeypatch):
+    body = json.dumps({"success": False, "data": None}).encode()
+    monkeypatch.setattr(scrape_sudamerica, "_client", lambda: lambda url: (200, body))
+    monkeypatch.setattr(scrape_sudamerica.time, "sleep", lambda s: None)
+    with pytest.raises(SystemExit):
+        scrape_sudamerica.download([1], tmp_path / "cache", delay=0, max_failures=1)
+    assert not (tmp_path / "cache" / "1.json").exists()
 
 
 def test_sin_archivo_sudamerica_la_liga_queda_sin_datos(raw_dir):

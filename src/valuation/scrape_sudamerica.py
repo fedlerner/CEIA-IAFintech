@@ -85,7 +85,7 @@ def download(ids: list[int], cache: Path, delay: float, max_failures: int = 10) 
             data = json.loads(body)
         except json.JSONDecodeError:
             data = None
-        if status == 200 and data is not None:
+        if status == 200 and isinstance(data, dict) and data.get("success") is True:
             (cache / f"{pid}.json").write_bytes(body)
             failures = 0
         else:
