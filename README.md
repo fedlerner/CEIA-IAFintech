@@ -13,6 +13,9 @@ de IA que estima el valor de mercado de los jugadores.
 > restricción y de las alternativas viables está en `docs/01-marco-regulatorio.md` y en
 > `docs/06-informe-final.md`.
 
+La **demo** está publicada en <https://crowdfunding-pases.vercel.app> (red de prueba Base
+Sepolia, con una billetera como MetaMask).
+
 El **informe final** está en [`docs/06-informe-final.md`](docs/06-informe-final.md) y la hoja de
 ruta en [`Hoja_de_Ruta-CrowdFunding_tokenizado_jugadores.pdf`](Hoja_de_Ruta-CrowdFunding_tokenizado_jugadores.pdf).
 
@@ -104,7 +107,7 @@ cd ../web && npm install && npm run sync # copia ABI y direcciones al prototipo
 ```
 
 El prototipo web está en [`web/`](web/README.md) y se publica en Vercel con `web` como
-directorio raíz.
+directorio raíz: **<https://crowdfunding-pases.vercel.app>**.
 
 ## Modelo de liquidación
 

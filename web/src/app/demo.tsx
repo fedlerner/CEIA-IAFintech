@@ -7,7 +7,7 @@ import {
   useReadContracts, useSwitchChain, useWriteContract,
 } from "wagmi";
 import { abis, deployments } from "@/lib/generated";
-import { parseAmount, parseUsd, shortAddr, tokens, TOKEN_DECIMALS, USD_DECIMALS, usd } from "@/lib/format";
+import { dateTime, parseAmount, parseUsd, shortAddr, tokens, TOKEN_DECIMALS, USD_DECIMALS, usd } from "@/lib/format";
 import { DEMO_CHAIN, type SupportedChainId } from "@/lib/wagmi";
 
 const STATUS = ["Abierta", "Exitosa", "Fallida"] as const;
@@ -139,7 +139,7 @@ export function Demo() {
   }
 
   const w = write.mutateAsync;
-  const until = (t: bigint) => new Date(Number(t) * 1000).toLocaleString("es-AR");
+  const until = dateTime;
   const pct = loaded && target > 0n ? Number((raised * 10_000n) / target) / 100 : 0;
   const minPct = loaded && target > 0n ? Number((minRaise * 10_000n) / target) / 100 : 0;
 
@@ -174,7 +174,7 @@ export function Demo() {
         <div className="stat"><div className="label">Recaudado</div><div className="value">{usd(raised, 0)} tUSD</div></div>
         <div className="stat"><div className="label">Objetivo / mínimo</div><div className="value">{usd(target, 0)} / {usd(minRaise, 0)}</div></div>
         <div className="stat"><div className="label">α tokenizado</div><div className="value">{loaded ? alphaBps / 100 : "…"} %</div></div>
-        <div className="stat"><div className="label">Cierre</div><div className="value small">{loaded ? new Date(Number(deadline) * 1000).toLocaleString("es-AR") : "…"}</div></div>
+        <div className="stat"><div className="label">Cierre</div><div className="value small">{loaded ? dateTime(deadline) : "…"}</div></div>
       </div>
       <div className="bar"><div style={{ width: `${Math.min(pct, 100)}%` }} /><span className="min" style={{ left: `${minPct}%` }} /></div>
       <div className="muted small">{pct.toFixed(1)} % del objetivo. La línea marca el mínimo: si no se llega, se devuelven los aportes.</div>
