@@ -1,6 +1,7 @@
 # Prototipo web
 
-Página en Next.js para probar la plataforma en la red de prueba Base Sepolia. Incluye:
+Página en Next.js para probar la plataforma en la red de prueba Base Sepolia, publicada en
+<https://crowdfunding-pases.vercel.app>. Incluye:
 
 - la campaña en la cadena (verificarse, aportar, cerrar, reclamar tokens, transferir, cobrar)
   y un panel para la cuenta del club y del oráculo;

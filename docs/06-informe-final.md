@@ -18,7 +18,7 @@ La prueba de concepto tiene tres partes implementadas y probadas:
   distribución de la venta, con una pausa de emergencia acotada (60 tests de Foundry, propiedades
   verificadas con ejecución simbólica en Halmos, Slither sin hallazgos y tres rondas de revisión
   con un segundo modelo de lenguaje). Una versión está desplegada en la red de prueba Base
-  Sepolia con un prototipo web.
+  Sepolia con un prototipo web: <https://crowdfunding-pases.vercel.app>.
 - **Valuación de jugadores con XGBoost:** baja el error absoluto medio un 41 % respecto de un
   modelo de referencia, con explicabilidad por SHAP.
 
