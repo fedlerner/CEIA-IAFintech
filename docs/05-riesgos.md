@@ -73,7 +73,7 @@ Cada corrección tiene su test en `contracts/test/SaleDistributor.t.sol`, en la 
 
 | Pilar | Aplicación en este trabajo |
 |---|---|
-| 1. Modelos sobre el bytecode de la EVM | Parcial. Con el despliegue en Base Sepolia ya hay bytecode en la red. El control aplicado es el punto 1 del checklist (5.4): verificar en Basescan que el bytecode desplegado sale exactamente del código auditado con solc 0.8.39. El análisis del bytecode con modelos de IA queda como trabajo futuro. |
+| 1. Modelos sobre el bytecode de la EVM | Parcial. Se aplicó el punto 1 del checklist (5.4): los seis contratos de la demo desplegados en Base Sepolia están verificados en Basescan y en Sourcify, es decir, se comprobó que el bytecode en la red sale exactamente del código auditado (solc 0.8.39, optimizador con 200 corridas). El análisis del bytecode con modelos de IA queda como trabajo futuro. |
 | 2. Redes neuronales de grafos (GNN) | No aplicado al código. Se usa el mismo enfoque de grafos en el diseño de detección de manipulación del mercado secundario (fase 4). |
 | 3. LLM + RAG | Revisión manual con Claude y segunda revisión con Gemini, siempre confirmadas con Slither y tests, nunca aceptadas sin verificar. |
 | 4. Ejecución simbólica guiada por IA | Aplicado con Halmos sobre los contratos reales (sin IA en la guía de caminos). Ver la tabla de propiedades debajo. |
