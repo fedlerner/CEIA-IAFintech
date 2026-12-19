@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { isAddress, keccak256, toHex, zeroAddress, type Address } from "viem";
 import {
   useConnect, useConnection, useConnectors, useDisconnect, usePublicClient,
@@ -36,6 +36,13 @@ export function Demo() {
   const [sendAmt, setSendAmt] = useState("100");
   const [price, setPrice] = useState("60.000");
   const [ded, setDed] = useState("3.000");
+  // Reloj propio: sin él, los botones que dependen del plazo (cerrar, aportar) no cambian al
+  // vencer si las lecturas de la cadena no cambian y React no vuelve a renderizar.
+  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const id = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 5_000);
+    return () => clearInterval(id);
+  }, []);
 
   const e = d && { address: d.escrow, abi: abis.CampaignEscrow, chainId: activeChain } as const;
   const t = d && { address: d.token, abi: abis.PlayerToken, chainId: activeChain } as const;
@@ -97,7 +104,7 @@ export function Demo() {
       bigint, string, bigint, bigint, boolean, boolean, boolean, boolean,
       bigint, bigint, bigint, bigint, boolean, bigint, boolean, bigint, Address, boolean, boolean];
   const loaded = r.length > 0;
-  const now = BigInt(Math.floor(Date.now() / 1000));
+  const now = BigInt(nowSec);
   // Cada control se muestra según el rol en la cadena, no según una dirección fija: el
   // guardián y el oráculo pueden ser multifirmas distintas del club.
   const isClub = isConnected && loaded && address?.toLowerCase() === club.toLowerCase();
@@ -116,6 +123,7 @@ export function Demo() {
   const myPayout = loaded && supplyAtSale > 0n ? ((myTokens + myOwed) * holdersAmount) / supplyAtSale : 0n;
   const explorer = DEMO_CHAIN.blockExplorers?.default.url;
   const sendTokens = parseAmount(sendAmt, TOKEN_DECIMALS);
+  const sendOverBalance = loaded && sendTokens !== null && sendTokens > myTokens;
   // P y D: el cero es válido (jugador libre, P = D = 0), pero un texto inválido no.
   const saleP = parseAmount(price, USD_DECIMALS);
   const saleD = parseAmount(ded, USD_DECIMALS);
@@ -228,6 +236,9 @@ export function Demo() {
               }}
             >Aportar</button>
           </div>
+          {contributeValue === null && amount.trim() !== "" && (
+            <div className="small bad">Monto inválido: usá coma para los decimales y punto para los miles (por ejemplo, 1.500,50).</div>
+          )}
           {overBalance && <div className="small bad">El monto supera tu saldo de tUSD.</div>}
           {contributeValue !== null && remaining > 0n && contributeValue > remaining && (
             <div className="muted small">Solo faltan {usd(remaining)} tUSD para el objetivo: la custodia toma ese monto y no te debita el resto.</div>
@@ -250,10 +261,12 @@ export function Demo() {
             <input style={{ width: 300 }} placeholder="0x… destino" value={to} onChange={(x) => setTo(x.target.value)} />
             <input value={sendAmt} onChange={(x) => setSendAmt(x.target.value)} aria-label="Tokens" />
             <button
-              disabled={busy || !isAddress(to) || myTokens === 0n || saleReported || !sendTokens}
+              disabled={busy || !verified || !isAddress(to) || myTokens === 0n || saleReported || !sendTokens || sendOverBalance}
               onClick={() => run("Transferencia", [() => w({ ...t!, functionName: "transfer", args: [to as Address, sendTokens!] })])}
             >Enviar</button>
           </div>
+          {sendTokens === null && sendAmt.trim() !== "" && <div className="small bad">Cantidad de tokens inválida.</div>}
+          {sendOverBalance && <div className="small bad">La cantidad supera tus tokens.</div>}
 
           <h2 style={{ marginTop: 20 }}>5. Venta del jugador y cobro</h2>
           {saleReported ? (
@@ -270,8 +283,11 @@ export function Demo() {
             <div className="muted small">Tus tokens sin reclamar se liquidan directamente al cobrar.</div>
           )}
           <div className="row">
-            <button disabled={busy || !saleReported || !deposited || myTokens + myOwed === 0n} onClick={() => run("Cobro", [() => w({ ...s!, functionName: "redeem" })])}>Cobrar</button>
+            <button disabled={busy || !saleReported || !deposited || !verified || myTokens + myOwed === 0n} onClick={() => run("Cobro", [() => w({ ...s!, functionName: "redeem" })])}>Cobrar</button>
             {saleReported && !deposited && <span className="small warn">Falta que el club deposite el monto de la venta.</span>}
+            {saleReported && !verified && myTokens + myOwed > 0n && (
+              <span className="small bad">Tu cuenta no tiene KYC vigente: el cobro queda retenido hasta que se regularice.</span>
+            )}
           </div>
 
           {(isGuardian || isClub || isOracle) && (

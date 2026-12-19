@@ -31,7 +31,7 @@ El trabajo sigue las seis fases de la hoja de ruta. Cada una tiene su documento 
 | Fase | Documento | Qué se hizo | Resultado |
 |---|---|---|---|
 | 1. Marco regulatorio y estado del arte | [`01-marco-regulatorio.md`](docs/01-marco-regulatorio.md) | Restricciones de FIFA (art. 18ter y 21bis de 2027), CNV (valor negociable, sandbox, PSAV) y UIF; antecedentes (fan tokens, fondos de TPO, AFA y Argentinos Juniors con Win, Fantex) | Matriz de restricciones y alternativas (otros deportes, derechos de formación, bono del club) |
-| 2. Modelo económico y simulación | [`02-modelo-economico.md`](docs/02-modelo-economico.md), `src/economics/` | Campaña todo o nada, liquidación, casos particulares (jugador libre, venta con pérdida, cesiones previas) y protecciones al inversor | Simulación en Python con 37 tests |
+| 2. Modelo económico y simulación | [`02-modelo-economico.md`](docs/02-modelo-economico.md), `src/economics/` | Campaña todo o nada, liquidación, casos particulares (jugador libre, venta con pérdida, cesiones previas) y protecciones al inversor | Simulación en Python con 46 tests |
 | 3. Arquitectura y contratos | [`03-arquitectura.md`](docs/03-arquitectura.md), [`docs/adr/`](docs/adr/), `contracts/` | KYC, token por jugador, custodia de la campaña y distribución de la venta, con pausa de emergencia; diseño del mercado secundario y de la billetera ERC-4337 | 4 contratos y la pausa, 60 tests de Foundry, 5 ADR |
 | 4. Componentes de IA | [`04-ia.md`](docs/04-ia.md), `src/valuation/`, `notebooks/` | Valuación de jugadores con XGBoost y explicabilidad con SHAP, sobre datos públicos de Transfermarkt más partidos de ligas sudamericanas | MAE −40 % frente a la referencia (−20 % en la liga argentina con partidos locales) |
 | 5. Seguridad, riesgos y gobernanza | [`05-riesgos.md`](docs/05-riesgos.md) | Modelo de amenazas, Slither, revisión manual, tres rondas con un segundo modelo (Gemini), Halmos, checklist del comité de riesgos, NIST AI RMF, KYC/PLA | Slither sin hallazgos; sin críticos abiertos; 3 propiedades probadas con ejecución simbólica |
@@ -148,7 +148,7 @@ Requiere Python 3.10 o superior.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest tests/economics  # 37 tests
+pytest tests/economics  # 46 tests
 simular-liquidacion     # ejemplo base y casos particulares
 ```
 
@@ -159,7 +159,7 @@ Usa el dataset público [transfermarkt-datasets](https://github.com/dcaribou/tra
 
 ```bash
 pip install -e ".[dev,ml]"
-pytest                  # 50 tests de Python (37 del modelo económico y 13 de la valuación)
+pytest                  # 59 tests de Python (46 del modelo económico y 13 de la valuación)
 mkdir -p data/raw && cd data/raw
 for f in players player_valuations appearances competitions; do
   curl -fLO https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/$f.csv.gz
@@ -210,7 +210,7 @@ a `main`:
 
 | Job | Qué verifica |
 |---|---|
-| `python` | `ruff` y los 50 tests de Python |
+| `python` | `ruff` y los 59 tests de Python |
 | `contracts` | `forge fmt`, compilación y los 60 tests de Foundry (fuzzing con 1.000 corridas) |
 | `slither` | Análisis estático de los contratos; falla ante cualquier hallazgo de severidad baja o mayor |
 | `halmos` | Tres propiedades probadas con ejecución simbólica (control de acceso, reembolso único y pausa acotada) |
