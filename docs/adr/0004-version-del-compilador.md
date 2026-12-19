@@ -13,4 +13,4 @@ ensamblador en línea.
 
 ## Consecuencias
 - Se descarta el compilador afectado por el defecto conocido.
-- Los 29 tests y Slither dan el mismo resultado con 0.8.39.
+- Los 29 tests que había en ese momento y Slither dan el mismo resultado con 0.8.39.

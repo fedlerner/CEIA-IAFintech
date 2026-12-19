@@ -1,8 +1,8 @@
 # 5. Seguridad, riesgos y gobernanza
 
 > Alcance: los cuatro contratos de `contracts/src/` más el módulo de pausa de emergencia, el
-> modelo de valuación de `src/valuation/` y la operación de la plataforma. La versión de la
-> fase 5 se desplegó para la demo en Base Sepolia (red de prueba, chain id 84532; direcciones en
+> modelo de valuación de `src/valuation/` y la operación de la plataforma. La versión final,
+> con la pausa de emergencia (5.7), se desplegó para la demo en Base Sepolia (red de prueba, chain id 84532; direcciones en
 > `contracts/deployments/84532.json`). La sección 5.7 agrega los controles que surgieron al
 > contrastar el trabajo con las clases 7 y 8 de la cursada.
 
@@ -166,7 +166,7 @@ control fuera de la cadena. Slither da 0 hallazgos.
 |---|---|
 | 1. Diseño | Liquidación determinista separada de la IA; patrón pull; token congelado al liquidar; contratos chicos y sin actualizaciones (no son proxies). |
 | 2. Código | OpenZeppelin 5.4, `ReentrancyGuard`, `SafeERC20`, errores tipados, solc 0.8.39 sin `via_ir`. |
-| 3. Aseguramiento continuo | CI con tests, fuzzing, `forge fmt`, Slither y tests de Python en cada push. |
+| 3. Aseguramiento continuo | CI con tests, fuzzing, `forge fmt`, Slither, Halmos, tests de Python y compilación del prototipo web en cada push. |
 | 4. Operación | Roles privilegiados en multifirma, timelock para cambios de roles, KYC fuera de la cadena con revocación. Guardián con pausa de emergencia acotada (5.7). |
 | 5. Monitoreo | Eventos en cada paso (aportes, cierre, informe, depósito, retiros) para conciliar y auditar fuera de la cadena. |
 
@@ -177,9 +177,9 @@ control fuera de la cadena. Slither da 0 hallazgos.
 3. **Oráculo del evento de venta:** firmantes independientes del club, respaldo documental de la transferencia y plazo de impugnación antes del depósito.
 4. **Límites de movimiento de fondos:** tope por aporte y por inversor, y ventanas horarias para el informe de venta y el depósito.
 5. **Stablecoin:** emisor regulado, sin comisiones por transferencia (los contratos rechazan las que cobran, G-H1) y sin rebase. Si tiene lista de bloqueo, el club retira a una cuenta habilitada (G-M1).
-8. **Informe de venta:** doble control del monto y del orden de los parámetros antes de firmar, porque el informe congela el token (G-B2).
-6. **Pruebas:** todos los tests y Slither en verde sobre el commit exacto que se despliega.
-7. **Respuesta a incidentes:** responsables, canal de aviso a inversores y procedimiento ante un informe de venta erróneo. `GUARDIAN_ROLE` asignado a una multifirma distinta de la del oráculo y de la del club, que pausa ante cualquier alerta y avisa a los inversores.
+6. **Informe de venta:** doble control del monto y del orden de los parámetros antes de firmar, porque el informe congela el token (G-B2).
+7. **Pruebas:** todos los tests y Slither en verde sobre el commit exacto que se despliega.
+8. **Respuesta a incidentes:** responsables, canal de aviso a inversores y procedimiento ante un informe de venta erróneo. `GUARDIAN_ROLE` asignado a una multifirma distinta de la del oráculo y de la del club, que pausa ante cualquier alerta y avisa a los inversores.
 
 ## 5.5 Riesgos de los modelos de IA (NIST AI RMF e ISO/IEC 42001)
 

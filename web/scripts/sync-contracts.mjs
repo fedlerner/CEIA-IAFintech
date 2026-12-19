@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// here recién existe desde Node 20.11; Next.js admite desde 20.9.
+// import.meta.dirname recién existe desde Node 20.11 y Next.js admite desde 20.9, así que se
+// calcula el directorio con fileURLToPath.
 const here = dirname(fileURLToPath(import.meta.url));
 
 const contracts = join(here, "..", "..", "contracts");

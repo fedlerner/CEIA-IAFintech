@@ -13,7 +13,7 @@ un mercado secundario.
 La prueba de concepto tiene tres partes implementadas y probadas:
 
 - **Simulación del modelo económico** en Python: campaña, liquidación, casos particulares y
-  protecciones al inversor (43 tests).
+  protecciones al inversor (37 tests).
 - **Contratos inteligentes** en Solidity: KYC, token por jugador, custodia de la campaña y
   distribución de la venta, con una pausa de emergencia acotada (60 tests de Foundry, propiedades
   verificadas con ejecución simbólica en Halmos, Slither sin hallazgos y tres rondas de revisión

@@ -21,7 +21,7 @@ ruta en [`Hoja_de_Ruta-CrowdFunding_tokenizado_jugadores.pdf`](Hoja_de_Ruta-Crow
 | Fase | Documento | Resultado |
 |---|---|---|
 | 1. Marco regulatorio y estado del arte | [`docs/01-marco-regulatorio.md`](docs/01-marco-regulatorio.md) | Matriz de restricciones (FIFA, CNV, UIF) y alternativas |
-| 2. Modelo económico y simulación | [`docs/02-modelo-economico.md`](docs/02-modelo-economico.md) | Simulación con 43 tests |
+| 2. Modelo económico y simulación | [`docs/02-modelo-economico.md`](docs/02-modelo-economico.md) | Simulación con 37 tests |
 | 3. Arquitectura y contratos inteligentes | [`docs/03-arquitectura.md`](docs/03-arquitectura.md), [`docs/adr/`](docs/adr/) | 4 contratos y una pausa de emergencia, 60 tests, Halmos, 5 ADR |
 | 4. Componentes de IA | [`docs/04-ia.md`](docs/04-ia.md) | XGBoost: MAE −41 % frente a la referencia |
 | 5. Seguridad, riesgos y gobernanza | [`docs/05-riesgos.md`](docs/05-riesgos.md) | Slither sin hallazgos; auditoría sin críticos abiertos |
@@ -84,7 +84,7 @@ slither . --filter-paths "lib/|test/"   # opcional: pip install slither-analyzer
 ```
 
 La integración continua (`.github/workflows/ci.yml`) corre `ruff`, `pytest`, `forge fmt`,
-`forge test`, Slither y Halmos en cada pull request.
+`forge test`, Slither, Halmos y la compilación del prototipo web en cada pull request.
 
 ### Demo en la red de prueba
 
