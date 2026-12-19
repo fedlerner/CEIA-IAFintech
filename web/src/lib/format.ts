@@ -41,6 +41,15 @@ export function eur(v: number): string {
   return v.toLocaleString("es-AR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 }
 
+/** Fecha y hora de un timestamp de la cadena, en la zona horaria del navegador y con reloj de
+ *  24 horas (en es-AR, toLocaleString usa 12 horas sin a. m./p. m. y "11:32" es ambiguo). */
+export function dateTime(t: bigint): string {
+  return new Date(Number(t) * 1000).toLocaleString("es-AR", {
+    day: "numeric", month: "numeric", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short",
+  });
+}
+
 export function shortAddr(a?: string): string {
   return a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
 }
