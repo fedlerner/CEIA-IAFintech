@@ -19,8 +19,11 @@ export function tokens(v: bigint | undefined): string {
 /** Convierte un importe escrito en formato es-AR ("1.000,5") a unidades enteras. Devuelve
  *  `null` si el texto no es un número no negativo; el cero es válido. */
 export function parseAmount(s: string, decimals: number): bigint | null {
-  const clean = s.trim().replace(/\./g, "").replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(clean)) return null;
+  // Formato es-AR: punto solo como separador de miles en grupos de tres ("1.000.000")
+  // y coma decimal. Se valida antes de quitar los puntos, para que "1.2.3" no pase como 123.
+  const raw = s.trim();
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(raw)) return null;
+  const clean = raw.replace(/\./g, "").replace(",", ".");
   try {
     return parseUnits(clean, decimals);
   } catch {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isAddress, maxUint256, zeroAddress, type Address } from "viem";
+import { isAddress, keccak256, maxUint256, toHex, zeroAddress, type Address } from "viem";
 import {
   useConnect, useConnection, useConnectors, useDisconnect, usePublicClient,
   useReadContracts, useSwitchChain, useWriteContract,
@@ -11,6 +11,8 @@ import { parseAmount, parseUsd, shortAddr, tokens, TOKEN_DECIMALS, USD_DECIMALS,
 import { DEMO_CHAIN, type SupportedChainId } from "@/lib/wagmi";
 
 const STATUS = ["Abierta", "Exitosa", "Fallida"] as const;
+const GUARDIAN_ROLE = keccak256(toHex("GUARDIAN_ROLE"));
+const SALE_ORACLE_ROLE = keccak256(toHex("SALE_ORACLE_ROLE"));
 
 export function Demo() {
   const { address, chainId, isConnected } = useConnection();
@@ -71,6 +73,9 @@ export function Demo() {
       { ...e!, functionName: "pausedUntil" },
       { ...s!, functionName: "isPaused" },
       { ...s!, functionName: "pausedUntil" },
+      { ...e!, functionName: "club" },
+      { ...t!, functionName: "hasRole", args: [GUARDIAN_ROLE, me] },
+      { ...s!, functionName: "hasRole", args: [SALE_ORACLE_ROLE, me] },
     ] : [],
   });
 
@@ -87,13 +92,18 @@ export function Demo() {
   const [raised, target, minRaise, deadline, status, myContribution, myOwed, withdrawn, alphaBps,
     myTokens, playerName, myUsd, allowance, onboarded, verified, saleReported, deposited,
     salePrice, deductions, holdersAmount, supplyAtSale, escrowPaused, escrowPausedUntil,
-    distPaused, distPausedUntil] = r as [
+    distPaused, distPausedUntil, club, isGuardianRole, isOracleRole] = r as [
       bigint, bigint, bigint, bigint, number, bigint, bigint, boolean, number,
       bigint, string, bigint, bigint, boolean, boolean, boolean, boolean,
-      bigint, bigint, bigint, bigint, boolean, bigint, boolean, bigint];
+      bigint, bigint, bigint, bigint, boolean, bigint, boolean, bigint, Address, boolean, boolean];
   const loaded = r.length > 0;
   const now = BigInt(Math.floor(Date.now() / 1000));
-  const isAdmin = isConnected && address?.toLowerCase() === d.admin.toLowerCase();
+  // Cada control se muestra según el rol en la cadena, no según una dirección fija: el
+  // guardián y el oráculo pueden ser multifirmas distintas del club.
+  const isClub = isConnected && loaded && address?.toLowerCase() === club.toLowerCase();
+  const isGuardian = isConnected && loaded && isGuardianRole;
+  const isOracle = isConnected && loaded && isOracleRole;
+  const roles = [isClub && "club", isOracle && "oráculo", isGuardian && "guardián"].filter(Boolean).join(", ");
   const canFinalize = loaded && status === 0 && (now >= deadline || raised >= target);
   const myPayout = loaded && supplyAtSale > 0n ? ((myTokens + myOwed) * holdersAmount) / supplyAtSale : 0n;
   const explorer = DEMO_CHAIN.blockExplorers?.default.url;
@@ -141,7 +151,7 @@ export function Demo() {
             </button>
           ) : (
             <span className="small">
-              {shortAddr(address)} {isAdmin && <span className="pill warn">club, oráculo y guardián</span>}{" "}
+              {shortAddr(address)} {roles && <span className="pill warn">{roles}</span>}{" "}
               <button className="secondary" onClick={() => disconnect.mutate()}>Desconectar</button>
             </span>
           )}
@@ -246,42 +256,52 @@ export function Demo() {
             {saleReported && !deposited && <span className="small warn">Falta que el club deposite el monto de la venta.</span>}
           </div>
 
-          {isAdmin && (
+          {(isGuardian || isClub || isOracle) && (
             <div className="card" style={{ marginTop: 20 }}>
-              <h2>Panel del club y del oráculo</h2>
-              <div className="muted small">
-                Pausa de emergencia: suspende aportes o el informe de venta por 3 días como máximo
-                (con 1 día de espera entre pausas). Nunca bloquea retiros.
-              </div>
-              <div className="row">
-                <button className="secondary" disabled={busy || escrowPaused} onClick={() => run("Pausa de la campaña", [() => w({ ...e!, functionName: "pause" })])}>Pausar campaña</button>
-                <button className="secondary" disabled={busy || !escrowPaused} onClick={() => run("Reanudación de la campaña", [() => w({ ...e!, functionName: "unpause" })])}>Reanudar campaña</button>
-                <button className="secondary" disabled={busy || distPaused} onClick={() => run("Pausa del informe de venta", [() => w({ ...s!, functionName: "pause" })])}>Pausar informe de venta</button>
-                <button className="secondary" disabled={busy || !distPaused} onClick={() => run("Reanudación del informe de venta", [() => w({ ...s!, functionName: "unpause" })])}>Reanudar informe de venta</button>
-              </div>
-              <div className="row">
-                <button disabled={busy || status !== 1 || withdrawn} onClick={() => run("Retiro de lo recaudado", [() => w({ ...e!, functionName: "withdrawProceeds", args: [d.admin] })])}>Retirar lo recaudado</button>
-              </div>
-              <div className="row">
-                <span className="small">P</span><input value={price} onChange={(x) => setPrice(x.target.value)} />
-                <span className="small">D</span><input value={ded} onChange={(x) => setDed(x.target.value)} />
-                <button
-                  disabled={busy || status !== 1 || saleReported || distPaused || saleError !== ""}
-                  onClick={() => run("Informe de venta", [() => w({ ...s!, functionName: "reportSale", args: [saleP!, saleD!] })])}
-                >Informar venta</button>
-                {saleError && <span className="small bad">{saleError}</span>}
-              </div>
-              <div className="row">
-                <button
-                  disabled={busy || !saleReported || deposited}
-                  onClick={() => run("Depósito", [
-                    () => w({ ...u!, functionName: "mint", args: [d.admin, holdersAmount] }),
-                    () => w({ ...u!, functionName: "approve", args: [d.distributor, holdersAmount] }),
-                    () => w({ ...s!, functionName: "depositProceeds" }),
-                  ])}
-                >Depositar {usd(holdersAmount, 0)} tUSD</button>
-                <span className="muted small">En la demo el club se emite los tUSD que le faltan.</span>
-              </div>
+              <h2>Panel de roles ({roles})</h2>
+              {isGuardian && (
+                <>
+                  <div className="muted small">
+                    Guardián. Pausa de emergencia: suspende aportes o el informe de venta por 3 días como
+                    máximo (con 1 día de espera entre pausas). Nunca bloquea retiros.
+                  </div>
+                  <div className="row">
+                    <button className="secondary" disabled={busy || escrowPaused} onClick={() => run("Pausa de la campaña", [() => w({ ...e!, functionName: "pause" })])}>Pausar campaña</button>
+                    <button className="secondary" disabled={busy || !escrowPaused} onClick={() => run("Reanudación de la campaña", [() => w({ ...e!, functionName: "unpause" })])}>Reanudar campaña</button>
+                    <button className="secondary" disabled={busy || distPaused} onClick={() => run("Pausa del informe de venta", [() => w({ ...s!, functionName: "pause" })])}>Pausar informe de venta</button>
+                    <button className="secondary" disabled={busy || !distPaused} onClick={() => run("Reanudación del informe de venta", [() => w({ ...s!, functionName: "unpause" })])}>Reanudar informe de venta</button>
+                  </div>
+                </>
+              )}
+              {isClub && (
+                <div className="row">
+                  <button disabled={busy || status !== 1 || withdrawn} onClick={() => run("Retiro de lo recaudado", [() => w({ ...e!, functionName: "withdrawProceeds", args: [me] })])}>Retirar lo recaudado</button>
+                </div>
+              )}
+              {isOracle && (
+                <div className="row">
+                  <span className="small">P</span><input value={price} onChange={(x) => setPrice(x.target.value)} />
+                  <span className="small">D</span><input value={ded} onChange={(x) => setDed(x.target.value)} />
+                  <button
+                    disabled={busy || status !== 1 || saleReported || distPaused || saleError !== ""}
+                    onClick={() => run("Informe de venta", [() => w({ ...s!, functionName: "reportSale", args: [saleP!, saleD!] })])}
+                  >Informar venta</button>
+                  {saleError && <span className="small bad">{saleError}</span>}
+                </div>
+              )}
+              {isClub && (
+                <div className="row">
+                  <button
+                    disabled={busy || !saleReported || deposited}
+                    onClick={() => run("Depósito", [
+                      () => w({ ...u!, functionName: "mint", args: [me, holdersAmount] }),
+                      () => w({ ...u!, functionName: "approve", args: [d.distributor, holdersAmount] }),
+                      () => w({ ...s!, functionName: "depositProceeds" }),
+                    ])}
+                  >Depositar {usd(holdersAmount, 0)} tUSD</button>
+                  <span className="muted small">En la demo el club se emite los tUSD que le faltan.</span>
+                </div>
+              )}
             </div>
           )}
         </>

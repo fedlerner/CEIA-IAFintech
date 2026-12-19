@@ -1,9 +1,13 @@
 // Copia las ABI compiladas por Foundry y las direcciones desplegadas a src/lib/generated.ts.
 // Uso: cd contracts && forge build && cd ../web && npm run sync
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const contracts = join(import.meta.dirname, "..", "..", "contracts");
+// here recién existe desde Node 20.11; Next.js admite desde 20.9.
+const here = dirname(fileURLToPath(import.meta.url));
+
+const contracts = join(here, "..", "..", "contracts");
 const names = ["TestUSD", "KYCRegistry", "PlayerToken", "CampaignEscrow", "SaleDistributor", "DemoFaucet"];
 const abis = {};
 for (const n of names) {
@@ -28,5 +32,5 @@ export const deployments: Record<number, {
   faucet: \`0x\${string}\`; deadline: number;
 }> = ${JSON.stringify(deployments, null, 2)};
 `;
-writeFileSync(join(import.meta.dirname, "..", "src", "lib", "generated.ts"), out);
+writeFileSync(join(here, "..", "src", "lib", "generated.ts"), out);
 console.log("ABI de", names.length, "contratos y despliegues en redes", Object.keys(deployments).join(", ") || "(ninguna)");
